@@ -19,6 +19,7 @@ use Belprise\Controller\AdminController;
 use Belprise\Controller\ClientReviewController;
 use Belprise\Controller\MediaController;
 use Belprise\Controller\PublicController;
+use Belprise\Controller\TransferController;
 use Belprise\Controller\SuperAdminController;
 use Belprise\Demo\Demo;
 use Belprise\Http\HttpException;
@@ -373,6 +374,9 @@ final class App
         $r->get('#^' . $ref . '/versions/(?<vid>[0-9]+)/download$#', fn (Request $q, array $p) => $review()->download($q, $p['ref'], $vid($p)));
         $r->patch('#^' . $ref . '/comments/(?<cid>[0-9]+)$#', fn (Request $q, array $p) => $review()->update($q, $p['ref'], (int) $p['cid']));
         $r->delete('#^' . $ref . '/comments/(?<cid>[0-9]+)$#', fn (Request $q, array $p) => $review()->delete($q, $p['ref'], (int) $p['cid']));
+
+        // Files of a transfer (§5.18), signed, always as attachments
+        $r->get(TransferController::FILE_PATTERN, fn (Request $q, array $p) => (new TransferController($s))->download($q, $p['key'], $p['file']));
 
         // Client pages: /{key} and /v/{number}{key} (POST = password form)
         $public = fn () => new PublicController($s, $ip);

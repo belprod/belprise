@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Belprise\Controller;
 
 use Belprise\Controller\Admin\CollectionsController;
+use Belprise\Repository\Transfers;
+use Belprise\Transfer\DownloadPage;
 use Belprise\Http\HttpException;
 use Belprise\Http\Request;
 use Belprise\Http\Response;
@@ -37,6 +39,9 @@ final class PublicController
         $link = $this->services->links()->findByKey($key);
         if ($link !== null && $link['type'] === 'collection') {
             return $this->collection($request, $link, $key, $nonce);
+        }
+        if ($link !== null && $link['type'] === 'transfer') {
+            return $this->transfer($request, $link, $key, $nonce);
         }
         if ($link === null || $link['type'] !== 'space') {
             throw HttpException::notFound();
@@ -127,6 +132,53 @@ final class PublicController
                 'client' => ['name' => (string) ($organization['name'] ?? ''), 'logoUrl' => $logo === null ? null : $this->services->signer()->url((string) $logo)],
                 'collection' => ['title' => $collection['title'], 'introduction' => $collection['introduction']],
                 'videos' => $videos,
+            ], $brand, $nonce);
+        });
+    }
+
+    /**
+     * Download page of a transfer (§5.18): file names and sizes only, never a
+     * preview. An expired or deleted transfer whose trace remains shows
+     * "Ce lien a expiré" (410), without its title, files or message.
+     *
+     * @param array<string, mixed> $link
+     */
+    private function transfer(Request $request, array $link, string $key, string $nonce): Response
+    {
+        $found = TransferController::pageState($this->services, $link) ?? throw HttpException::notFound();
+        $transfer = $found['transfer'];
+        $org = (int) $transfer['organization_id'];
+        $page = (new DownloadPage($this->services->db()))->present($org, $this->services->signer());
+        $brand = TransferController::brand($this->services, $org);
+        if ($found['state'] === 'expired') {
+            $response = $this->page('Ce lien a expiré', [
+                'page' => 'transferExpired',
+                'organization' => $page,
+                'expiredAt' => Dates::toIso((string) ($transfer['erased_at'] ?? $transfer['expires_at'])),
+            ], $brand, $nonce);
+            $response->status = 410;
+
+            return $response;
+        }
+
+        return $this->gate($request, $link, '/' . $key, function () use ($transfer, $key, $page, $brand, $nonce): Response {
+            $files = (new Transfers($this->services->db()))->files((int) $transfer['id']);
+
+            return $this->page((string) $transfer['title'], [
+                'page' => 'transfer',
+                'organization' => $page,
+                'transfer' => [
+                    'title' => $transfer['title'],
+                    'message' => $transfer['message'],
+                    'size' => (int) $transfer['total_bytes'],
+                    'expiresAt' => Dates::toIso((string) $transfer['expires_at']),
+                    'files' => array_map(fn (array $f) => [
+                        'path' => $f['path'],
+                        'size' => (int) $f['size_bytes'],
+                        'url' => TransferController::url($this->services, $key, (string) $f['id']),
+                    ], $files),
+                    'zipUrl' => count($files) > 1 ? TransferController::url($this->services, $key, 'zip') : null,
+                ],
             ], $brand, $nonce);
         });
     }

@@ -130,7 +130,7 @@ L'application doit avoir son propre hôte, distinct de tout site indexable : ell
 | Assistant d'installation (avant configuration seulement) | `/installation` | |
 
 - **Clé** : 10 lettres minuscules tirées au hasard de façon cryptographiquement sûre, sans `l` ni `o`. Le serveur sépare le numéro de la clé à la première lettre.
-- **Aucun nom de client, d'organisation ni d'entreprise dans les URL.** Les préfixes `admin`, `superadmin`, `invitation`, `reinitialisation`, `installation`, `v`, `api`, `media` et `assets` sont réservés.
+- **Aucun nom de client, d'organisation ni d'entreprise dans les URL.** Les préfixes `admin`, `superadmin`, `invitation`, `reinitialisation`, `installation`, `v`, `t` (fichiers des transferts, 3.1), `api`, `media` et `assets` sont réservés.
 - **Toute URL invalide renvoie une même page 404 neutre**, y compris un identifiant appartenant à une autre organisation.
 
 ---
