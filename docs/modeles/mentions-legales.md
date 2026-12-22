@@ -22,6 +22,12 @@ Le service utilise belprise, logiciel édité par belprod et distribué sous la 
 
 Les vidéos et documents déposés restent la propriété de leurs auteurs ou de leurs ayants droit. Les liens de partage sont personnels : ils ne doivent pas être transmis à des tiers sans l'accord de `[raison sociale]`.
 
+## Transferts de fichiers
+
+Les fichiers envoyés par un lien de transfert sont déposés par `[raison sociale]`, qui en est seul responsable : `[raison sociale]` s'engage à n'envoyer que des fichiers dont il détient les droits ou dont la diffusion est autorisée. Les fichiers ne sont ni analysés ni modifiés ; ils restent disponibles 30 jours, sauf prolongation par l'expéditeur, puis sont effacés.
+
+`[Si vous accueillez d'autres structures sur votre installation :]` Chaque organisation est responsable des fichiers qu'elle envoie. `[Raison sociale de l'exploitant]` agit comme simple hébergeur : un contenu manifestement illicite peut lui être signalé à `[adresse e-mail]` ; il le retire promptement après vérification.
+
 ## Données personnelles
 
 Voir la politique de confidentialité : `[adresse]`.

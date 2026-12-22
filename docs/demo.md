@@ -3,12 +3,12 @@
 `demo.belprise.fr` est une installation ordinaire de belprise, en **mode démo** (cahier des charges §5.16) :
 
 - trois comptes partagés (administrateur, éditeur, lecteur), affichés sur l'écran de connexion, mot de passe `belprise-demo` ;
-- **aucun envoi de fichier** (vidéo, version de lecture, image, logo) : le serveur refuse ces appels, même directs, et l'interface masque les boutons et le glisser-déposer ;
+- **aucun envoi de fichier** (vidéo, version de lecture, image, logo, fichier de transfert, fond de la page de téléchargement) : le serveur refuse ces appels, même directs, et l'interface masque les boutons et le glisser-déposer ;
 - aucun e-mail envoyé ; comptes, équipe et organisation non modifiables (mot de passe, e-mail, double authentification, rôles, invitations, transfert, suppression) ;
 - `/superadmin` fermé ;
 - **remise à zéro toutes les 6 heures** (0 h, 6 h, 12 h, 18 h, heure de Paris) par la tâche planifiée : la base et les fichiers reviennent à l'instantané, et les dates sont avancées pour que la démo paraisse toujours récente. Un bandeau indique le temps restant.
 
-Tout le reste fonctionne : réviser, répondre, valider, changer des statuts, créer des clients, projets, vidéos et collections, gérer les liens, exporter l'EDL.
+Tout le reste fonctionne : réviser, répondre, valider, changer des statuts, créer des clients, projets, vidéos et collections, gérer les liens, exporter l'EDL, ouvrir le transfert d'exemple (télécharger ses fichiers ou le ZIP, repartir sur 30 jours, nouveau lien) et changer les couleurs et les liens de la page de téléchargement.
 
 Les vidéos sont des extraits des films libres de la Blender Foundation (Big Buck Bunny, Sintel, Tears of Steel), sous licence CC BY 3.0. Le crédit est affiché sur l'écran de connexion et dans le bandeau. Clients, personnes et textes du jeu de démonstration sont fictifs.
 
@@ -30,7 +30,7 @@ FFmpeg et PHP 8.2 ou plus sont nécessaires sur le Mac (`brew install ffmpeg php
    ];
    ```
 
-3. Construire : `BELPRISE_CONFIG=$PWD/dist/demo/config.php php app/bin/demo.php build`. Le script crée l'organisation fictive, les comptes, les clients, les versions, les révisions et les liens, prépare les versions de lecture et les miniatures avec FFmpeg, puis prend l'instantané (`data/demo-snapshot/`). Il affiche les liens partagés.
+3. Construire : `BELPRISE_CONFIG=$PWD/dist/demo/config.php php app/bin/demo.php build`. Le script crée l'organisation fictive, les comptes, les clients, les versions, les révisions et les liens, prépare les versions de lecture et les miniatures avec FFmpeg, ajoute un transfert d'exemple (quatre fichiers légers) et une page de téléchargement avec un fond vidéo, puis prend l'instantané (`data/demo-snapshot/`). Il affiche les liens partagés.
 
 Pour voir le résultat en local : `BELPRISE_CONFIG=$PWD/dist/demo/config.php php -S 127.0.0.1:8092 -t public scripts/demo-router.php`, après `npm run build` (le petit routeur sert les fichiers de `public/` et passe le reste à l'application).
 

@@ -858,6 +858,56 @@ a {
   height: 18px;
 }
 
+/* Transfer sketch */
+.transfer__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 10;
+  padding: 18px;
+}
+
+.transfer__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 340px);
+  padding: 16px;
+  border-radius: 14px;
+  background: rgb(10 10 11 / 0.82);
+  backdrop-filter: blur(6px);
+}
+
+.transfer__title {
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.transfer__file {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.transfer__file span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.transfer__file .mono {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.transfer__zip {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
 /* Compact feature cards */
 .features {
   display: grid;

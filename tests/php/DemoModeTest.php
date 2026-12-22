@@ -80,6 +80,16 @@ final class DemoModeTest extends AppTestCase
             ['POST', '/api/admin/organization/logo'],
             ['POST', '/api/admin/clients/' . $video['client']['id'] . '/logo'],
             ['POST', '/api/admin/collections/1/logo'],
+            // Transfers (3.1): their files, and the logo and background of the download page.
+            ['POST', '/api/admin/transfers'],
+            ['PUT', '/api/admin/transfers/1/files/1'],
+            ['POST', '/api/admin/transfers/1/complete'],
+            ['POST', '/api/admin/transfer-page/logo'],
+            ['POST', '/api/admin/transfer-page/image'],
+            ['POST', '/api/admin/transfer-page/still'],
+            ['POST', '/api/admin/transfer-page/video'],
+            ['PUT', '/api/admin/transfer-page/video'],
+            ['POST', '/api/admin/transfer-page/video/complete'],
         ];
         foreach ($calls as [$method, $path]) {
             $response = $this->request($method, $path, ['X-CSRF-Token' => $this->csrfToken(), 'Content-Type' => 'application/json'], '{"name":"film.mov","size":1000,"videoId":' . $video['video']['id'] . '}', [], $logo);
@@ -88,6 +98,9 @@ final class DemoModeTest extends AppTestCase
         }
         self::assertSame(0, (int) $this->db()->query('SELECT COUNT(*) FROM uploads')->fetchColumn());
         self::assertSame([], glob($this->tmp . '/data/logos/*') ?: []);
+        self::assertSame(0, (int) $this->db()->query('SELECT COUNT(*) FROM transfers')->fetchColumn());
+        self::assertSame(0, (int) $this->db()->query('SELECT COUNT(*) FROM transfer_pages')->fetchColumn());
+        self::assertSame([], glob($this->tmp . '/data/transfers/*') ?: []);
         // Even signed out: refused before anything else.
         $this->session->data = [];
         self::assertSame(403, $this->request('POST', '/api/admin/uploads')->status);
@@ -100,6 +113,7 @@ final class DemoModeTest extends AppTestCase
         $calls = [
             ['POST', '/api/admin/password', ['current' => Demo::PASSWORD, 'password' => 'un-autre-mot-de-passe']],
             ['PATCH', '/api/admin/account', ['name' => 'Pirate', 'email' => 'pirate@exemple.test', 'password' => Demo::PASSWORD]],
+            ['PATCH', '/api/admin/account/notifications', ['transfer_expired' => true]],
             ['POST', '/api/admin/totp/setup', []],
             ['POST', '/api/admin/totp/enable', ['code' => '123456']],
             ['POST', '/api/admin/totp/disable', []],
@@ -137,6 +151,9 @@ final class DemoModeTest extends AppTestCase
         $this->signIn('admin');
         $this->api('PATCH', '/api/admin/organization', ['name' => 'Studio renommé']);
         self::assertSame('Studio renommé', $this->db()->query('SELECT name FROM organizations')->fetchColumn());
+        // The colours of the download page can still be changed (no file involved).
+        $page = $this->api('PATCH', '/api/admin/transfer-page', ['accentColor' => '#336699']);
+        self::assertSame('#336699', $page['accentColor'] ?? null);
     }
 
     public function testTheDemoAddressLeadsToTheSignInScreen(): void
@@ -173,6 +190,8 @@ final class DemoModeTest extends AppTestCase
         mkdir($media, 0770, true);
         file_put_contents($media . '/master.mp4', 'master');
         file_put_contents($data . '/logos/1-abc.svg', '<svg/>');
+        mkdir($data . '/transfers/' . $this->org . '/1', 0770, true);
+        file_put_contents($data . '/transfers/' . $this->org . '/1/1', 'notes');
         $db->exec("UPDATE clients SET created_at = '2026-11-15 08:00:00'");
 
         $snapshot = new DemoSnapshot($data, dirname(__DIR__, 2) . '/app/migrations');
@@ -187,13 +206,15 @@ final class DemoModeTest extends AppTestCase
         $db->exec('DELETE FROM projects');
         unlink($media . '/master.mp4');
         file_put_contents($data . '/logos/2-stray.svg', '<svg/>');
+        unlink($data . '/transfers/' . $this->org . '/1/1');
+        file_put_contents($data . '/transfers/' . $this->org . '/1/2.part', 'part');
         mkdir($data . '/uploads/x');
         file_put_contents($data . '/uploads/x/9.part', 'part');
 
         $t1 = self::at('2026-11-15 12:05');
         self::assertTrue($snapshot->due($t1));
         $done = $snapshot->restore($db, $t1);
-        self::assertSame([1, 1], [$done['copied'], $done['deleted']]);
+        self::assertSame([2, 2], [$done['copied'], $done['deleted']]);
         self::assertFalse($snapshot->due(self::at('2026-11-15 17:59')));
         self::assertTrue($snapshot->due(self::at('2026-11-15 18:00')));
 
@@ -202,6 +223,8 @@ final class DemoModeTest extends AppTestCase
         self::assertSame('master', file_get_contents($media . '/master.mp4'));
         self::assertFileDoesNotExist($data . '/logos/2-stray.svg');
         self::assertFileExists($data . '/logos/1-abc.svg');
+        self::assertSame('notes', file_get_contents($data . '/transfers/' . $this->org . '/1/1'));
+        self::assertFileDoesNotExist($data . '/transfers/' . $this->org . '/1/2.part');
         self::assertSame([], glob($data . '/uploads/*') ?: []);
         // Dates move forward by the time since the snapshot (1 h 35), so the demo looks recent.
         self::assertSame('2026-11-15 09:35:00', $db->query('SELECT created_at FROM clients')->fetchColumn());

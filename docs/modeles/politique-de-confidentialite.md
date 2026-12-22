@@ -18,6 +18,8 @@
 
 **Vidéos et images** déposées par l'équipe, et leurs versions de lecture.
 
+**Transferts de fichiers** : les fichiers envoyés, leur titre et le message de l'expéditeur. Les personnes qui téléchargent ne laissent aucune donnée : seul un nombre de téléchargements est compté, sans adresse IP, sans nom et sans cookie (sauf celui du mot de passe d'un lien protégé).
+
 ## Finalités et base légale
 
 Permettre la revue, la validation et la livraison des vidéos dans le cadre de `[la relation contractuelle avec vos clients / votre activité]` (exécution du contrat, intérêt légitime).
@@ -31,6 +33,7 @@ Permettre la revue, la validation et la livraison des vidéos dans le cadre de `
 ## Durées de conservation
 
 - Une vidéo validée sans nouvelle version ni révision depuis 6 mois est archivée : seule la version validée est gardée, les autres versions et toutes les révisions sont supprimées.
+- Les fichiers d'un transfert sont effacés 30 jours après l'envoi (l'expéditeur peut repartir sur 30 jours avant l'échéance, ou les supprimer plus tôt). Une trace sans fichier (titre, dates, nombre de téléchargements) est gardée 90 jours, pour afficher « Ce lien a expiré ».
 - Les données d'une organisation sont effacées 30 jours après la demande de suppression de l'organisation.
 - `[Autres durées : sauvegardes, journaux du serveur…]`
 

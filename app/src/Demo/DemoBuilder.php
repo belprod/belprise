@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Belprise\Demo;
 
+use Belprise\Controller\Admin\UploadsController;
 use Belprise\LogoStore;
 use Belprise\Media\MediaProbe;
 use Belprise\Media\ServerEncoder;
@@ -16,24 +17,41 @@ use Belprise\Repository\Links;
 use Belprise\Repository\Organizations;
 use Belprise\Repository\Projects;
 use Belprise\Repository\Tags;
+use Belprise\Repository\Transfers;
 use Belprise\Repository\Users;
 use Belprise\Repository\Versions;
 use Belprise\Repository\Videos;
 use Belprise\Review\CommentService;
 use Belprise\Storage;
 use Belprise\Support\Input;
+use Belprise\Transfer\DownloadPage;
+use Belprise\Transfer\TransferVideoEncoder;
 use PDO;
 
 /**
  * The demo set (§5.16): a fictitious production company, its team (the shared
  * accounts), four fictitious clients, projects with several versions,
- * revisions, statuses, a collection and active links. The videos are the
+ * revisions, statuses, a collection and active links, a transfer of files
+ * with its download page. The videos are the
  * extracts written by scripts/demo-media.sh; their playback versions and
  * images are made here by FFmpeg, as the server encoding does.
  */
 final class DemoBuilder
 {
     public const ORGANIZATION = 'Studio Lucarne';
+
+    /** The transfer of the demo: [path => content, or '@extract']. */
+    private const TRANSFER = [
+        'title' => 'Maison Aurore — livraison déclinaison 15 s',
+        'message' => "Bonjour Claire,\nVoici la déclinaison 15 s validée, avec ses sous-titres. Bonne diffusion !\nAlex",
+        'background' => 'saison-v2.mp4',
+        'files' => [
+            'Livraison Aurore/Aurore_Declinaison_15s_V1.mp4' => '@declinaison-15-v1.mp4',
+            'Livraison Aurore/Sous-titres/Aurore_Declinaison_15s_FR.srt' => "1\n00:00:01,000 --> 00:00:04,000\nLe printemps revient.\n\n2\n00:00:05,000 --> 00:00:09,000\nMaison Aurore, depuis toujours.\n",
+            'Livraison Aurore/Sous-titres/Aurore_Declinaison_15s_EN.srt' => "1\n00:00:01,000 --> 00:00:04,000\nSpring is back.\n\n2\n00:00:05,000 --> 00:00:09,000\nMaison Aurore, since forever.\n",
+            'Livraison Aurore/Notes de livraison.txt' => "Déclinaison 15 s — V1 validée\nFormat : 1280 × 720, H.264\nSon : stéréo, -23 LUFS\nSous-titres : français, anglais\n",
+        ],
+    ];
 
     /**
      * Revisions: [seconds in, seconds out or null, author, text, status, reply or null, hours ago].
@@ -310,7 +328,78 @@ final class DemoBuilder
         }
         $this->db->exec('DELETE FROM encode_jobs');
 
+        $shared['Transfert ' . self::TRANSFER['title']] = $this->transfer($org);
+
         return $shared;
+    }
+
+    /**
+     * A transfer sent two days ago and already downloaded, and a download page
+     * with a background video (§5.18). Light files: an extract and texts.
+     *
+     * @return string the path of its link
+     */
+    private function transfer(int $org): string
+    {
+        ($this->say)('Transfert ' . self::TRANSFER['title']);
+        $admin = Demo::ACCOUNTS[0];
+        $authorId = (int) $this->db->query("SELECT id FROM users WHERE role = 'admin'")->fetchColumn();
+        $files = [];
+        foreach (self::TRANSFER['files'] as $path => $content) {
+            $tmp = (string) tempnam(sys_get_temp_dir(), 'demo');
+            if (str_starts_with($content, '@')) {
+                copy($this->extracts . '/' . substr($content, 1), $tmp);
+            } else {
+                file_put_contents($tmp, $content);
+            }
+            $files[] = ['path' => $path, 'size' => (int) filesize($tmp), 'fingerprint' => UploadsController::fingerprint($tmp, $path), 'tmp' => $tmp];
+        }
+
+        $transfers = new Transfers($this->db, $org);
+        $id = $transfers->create($authorId, $admin['name'], self::TRANSFER['title'], self::TRANSFER['message'], $files);
+        $dir = $this->storage->absolute(Storage::transferDir($org, $id));
+        if (!mkdir($dir, 0770, true) && !is_dir($dir)) {
+            throw new \RuntimeException('Cannot create ' . $dir);
+        }
+        foreach ($transfers->files($id) as $i => $file) {
+            $tmp = $files[$i]['tmp'];
+            $transfers->setReceived((int) $file['id'], (int) $file['size_bytes'], null, (int) hexdec(hash_file('crc32b', $tmp)));
+            $target = $this->storage->absolute(Storage::transferFile($org, $id, (int) $file['id']));
+            rename($tmp, $target);
+            chmod($target, 0660); // tempnam() makes it private to its user
+        }
+        $link = (new Links($this->db, $org))->create('transfer', $id);
+        $transfers->activate($id, self::ago(50));
+        $this->db->prepare(
+            "UPDATE transfers SET downloads = 2, first_download_at = ?, last_download_at = ?, reported_downloads = 2,
+             reported_at = ?, first_reported = 1, created_at = ?, updated_at = ? WHERE id = ?"
+        )->execute([self::ago(26), self::ago(3), self::ago(3), self::ago(50.2), self::ago(3), $id]);
+        $this->db->prepare('UPDATE transfer_files SET downloads = 2, last_download_at = ? WHERE transfer_id = ?')->execute([self::ago(3), $id]);
+
+        // The download page: the studio's colours, its links and a background video.
+        $page = new DownloadPage($this->db);
+        $page->update($org, [
+            'bg_color' => '#0a0a0b', 'text_color' => '#fafafa', 'accent_color' => '#e8515f',
+            'welcome_text' => 'Merci de votre confiance. Vos fichiers restent disponibles 30 jours.',
+        ]);
+        $page->setLinks($org, [
+            ['type' => 'website', 'url' => 'https://studio-lucarne.example', 'label' => ''],
+            ['type' => 'instagram', 'url' => 'https://instagram.example/studio-lucarne', 'label' => ''],
+            ['type' => 'vimeo', 'url' => 'https://vimeo.example/studio-lucarne', 'label' => ''],
+        ]);
+        $pageDir = $this->storage->absolute(Storage::transferPageDir($org));
+        if (!is_dir($pageDir) && !mkdir($pageDir, 0770, true) && !is_dir($pageDir)) {
+            throw new \RuntimeException('Cannot create ' . $pageDir);
+        }
+        copy($this->extracts . '/' . self::TRANSFER['background'], $pageDir . '/source.mov');
+        $page->update($org, ['video_state' => 'queued', 'video_encoded' => 0, 'video_attempts' => 0]);
+        $done = (new TransferVideoEncoder($this->db, $this->storage, $this->ffmpeg, 2))->runOne(time());
+        if ($done === null || $done['status'] !== 'done') {
+            throw new \RuntimeException('Vidéo de fond impossible : ' . ($done['details'] ?? 'rien à préparer'));
+        }
+        $page->update($org, ['background' => 'video']);
+
+        return '/t/' . $link['key'];
     }
 
     /** @return list<string> */
@@ -327,7 +416,9 @@ final class DemoBuilder
             }
         }
 
-        return $files;
+        $files[] = self::TRANSFER['background'];
+
+        return array_values(array_unique($files));
     }
 
     /** @param array<string, mixed> $video */

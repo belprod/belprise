@@ -18,7 +18,7 @@ final class DemoSnapshot
     public const DIR = 'demo-snapshot';
     private const STATE = 'demo-state.json';
     /** Folders of data/ that belong to the demo set; uploads/ and tmp/ are emptied. */
-    private const TREES = ['media', 'logos'];
+    private const TREES = ['media', 'logos', 'transfers'];
 
     private readonly Storage $storage;
 

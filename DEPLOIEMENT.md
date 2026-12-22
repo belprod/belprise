@@ -12,7 +12,8 @@ Dans tous les cas, il faut :
 - **une adresse dédiée à l'application**, par exemple `video.mon-agence.fr`. Elle n'est jamais indexée par les moteurs de recherche : ne la partagez pas avec un site public ;
 - **HTTPS** ;
 - **l'envoi d'e-mails** (invitations, mots de passe oubliés) : la fonction `mail()` de PHP de l'hébergeur, ou un serveur SMTP avec Docker ;
-- **une tâche planifiée** (archivage automatique, rappels) : un cron chaque heure, déjà intégré à l'image Docker.
+- **une tâche planifiée** (archivage automatique, rappels, expiration des transferts) : un cron chaque heure, déjà intégré à l'image Docker ;
+- **de la place sur le disque** : les vidéos, et depuis la 3.1 les **transferts de fichiers** (voir §4.4).
 
 L'installation se termine toujours par l'**assistant dans le navigateur** (`https://<adresse>/installation`). Il :
 1. vérifie le serveur ;
@@ -90,6 +91,8 @@ Dans le Terminal, `php -v` doit afficher la même version. Sinon, utilisez dans 
 ```
 0 * * * * php /home/<compte>/belprise/app/bin/cron.php > /dev/null
 ```
+
+Elle expire les transferts arrivés à échéance (fichiers effacés au passage suivant les 30 jours) et envoie les e-mails de téléchargement et de rappel. Sans elle, les fichiers des transferts ne sont jamais effacés.
 
 Avec l'encodage sur le serveur, la tâche passe **toutes les minutes** (`* * * * *`) : l'encodage démarre moins d'une minute après l'envoi, et un passage sans rien à faire ne dure que quelques millisecondes. Un verrou empêche deux passages simultanés. Essai sans rien modifier : `php ~/belprise/app/bin/cron.php --dry-run`.
 
@@ -219,6 +222,7 @@ sudo systemctl reload apache2
   curl -sI $B/admin | grep -iE 'x-robots-tag|content-security-policy|strict-transport'
   curl -s -o /dev/null -w '%{http_code}\n' -A 'GPTBot' $B/admin      # 403 : robots d'IA refusés
   curl -s -o /dev/null -w '%{http_code}\n' $B/abcdefghij              # 404 : clé inconnue
+  curl -s -o /dev/null -w '%{http_code}\n' $B/t/abcdefghij            # 404 : transfert inconnu
   curl -s -o /dev/null -w '%{http_code}\n' $B/app/config.php          # 404
   curl -s -o /dev/null -w '%{http_code}\n' $B/data/belprise.sqlite    # 404
   ```
@@ -245,6 +249,16 @@ Une copie par jour de la semaine est ainsi gardée. Pour restaurer : remplacez `
 | En dernier recours, pour un compte d'organisation | `php app/bin/reset-password.php <e-mail>` ou `php app/bin/disable-totp.php <e-mail>` |
 
 Avec Docker, préfixez les commandes par `docker compose exec -u www-data belprise`.
+
+### 4.4 Transferts de fichiers : disque et bande passante
+
+Les transferts (3.1) envoient des fichiers de toute taille, jusqu'à plusieurs dizaines de Go, rangés dans `data/transfers/`. Ils comptent dans le quota de l'organisation, qui borne la place prise.
+- **Disque** : prévoyez la place des transferts en plus des vidéos. Chaque transfert est effacé 30 jours après l'envoi, mais « Repartir sur 30 jours » peut le prolonger sans limite. Un envoi est refusé si le disque n'a plus de quoi le recevoir avec 512 Mo de marge.
+- **Tâche planifiée** : c'est elle qui efface les transferts expirés et les envois abandonnés depuis 24 heures (§1.5).
+- **Bande passante** : chaque téléchargement passe par PHP, par blocs, avec reprise (sauf le ZIP de tout le transfert, préparé à la volée, qui repart du début en cas de coupure). Sur un serveur Apache, `'xsendfile' => true` (module `mod_xsendfile`) soulage PHP pour les fichiers seuls.
+- **Hébergement mutualisé** : vérifiez la place disque de votre offre. belprise lève la limite de durée de PHP pendant un téléchargement, mais certains hébergeurs coupent quand même les connexions très longues : un gros ZIP peut alors échouer, alors que les fichiers seuls, reprenables, passent.
+- **Sauvegardes** : les fichiers des transferts sont temporaires ; vous pouvez exclure `data/transfers/` de la sauvegarde (sauf `data/transfers/*/page/`, le fond de la page de téléchargement).
+- **Mentions légales** : précisez qui est responsable des fichiers envoyés ([modèle](docs/modeles/mentions-legales.md)).
 
 ---
 
@@ -280,4 +294,5 @@ La commande :
 - [ ] Tâche planifiée en place (cron horaire, ou intégrée avec Docker) ; `cron.php --dry-run` essayé.
 - [ ] `check-env.php` sans `[ÉCHEC]` ; vérifications depuis l'extérieur faites (§4.1).
 - [ ] Sauvegardes de `data/` et de la configuration prévues.
+- [ ] Place disque suffisante pour les transferts (§4.4) ; mentions légales à jour (responsabilité des fichiers envoyés).
 - [ ] Docker : seul le port 443 du proxy est exposé ; `trusted_proxies` renseigné.

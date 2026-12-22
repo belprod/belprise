@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Checks a belprise installation from the outside (from any computer, with curl):
 #   scripts/verifier-production.sh https://app.belprise.fr https://belprise.fr [https://demo.belprise.fr]
+# Optional: TRANSFERT_EXPIRE=https://…/t/<clé> (a transfer that has expired) checks the
+# « Ce lien a expiré » page (410), which shows nothing of the transfer.
 # Read only: GET requests, and on the demo one upload request that must be refused;
 # nothing is created. Exit code 1 if a check fails.
 set -uo pipefail
@@ -53,6 +55,23 @@ expect 'plus de demande d’accès bêta (3.0)' 404 "$APP/inscription"
 curl -s "$APP/api/admin/session" | grep -q '"demo":null' && ok 'pas en mode démo' || ko 'l’application de production est en mode démo'
 a="$(curl -s "$APP/abcdefghij")"; b="$(curl -s "$APP/zyxwvutsrq")"
 [ "$a" = "$b" ] && ok '404 neutre identique d’une clé à l’autre' || ko '404 différentes selon la clé'
+# Transfers (3.1): an unknown link, or a file without signature, is the same neutral 404.
+expect 'transfert inconnu : 404' 404 "$APP/t/abcdefghij"
+expect 'fichier de transfert sans signature : 404' 404 "$APP/t/abcdefghij/1"
+expect 'ZIP de transfert sans signature : 404' 404 "$APP/t/abcdefghij/zip"
+t="$(curl -s "$APP/t/abcdefghij")"
+[ "$t" = "$a" ] && ok '404 du transfert identique à la 404 neutre' || ko 'la 404 d’un transfert inconnu diffère de la 404 neutre'
+if [ -n "${TRANSFERT_EXPIRE:-}" ]; then
+  expect 'transfert expiré : « Ce lien a expiré »' 410 "$TRANSFERT_EXPIRE"
+  E="$(curl -sI "$TRANSFERT_EXPIRE")"
+  for h in 'x-robots-tag: .*noindex' 'content-security-policy: .*default-src' 'referrer-policy: no-referrer'; do
+    printf '%s' "$E" | grep -qiE "^$h" && ok "410 : en-tête $h" || ko "410 : en-tête manquant : $h"
+  done
+  curl -s "$TRANSFERT_EXPIRE" | grep -q 'expiré' && ok '410 : message « Ce lien a expiré »' || ko '410 : message absent'
+  expect 'fichier d’un transfert expiré : 404' 404 "$TRANSFERT_EXPIRE/1"
+else
+  info 'page « Ce lien a expiré » non vérifiée (TRANSFERT_EXPIRE=https://…/t/<clé d’un transfert expiré>)'
+fi
 redirects 'HTTP redirigé vers HTTPS' "$APP/admin"
 
 echo
@@ -83,6 +102,9 @@ if [ -n "$DEMO" ]; then
   expect '/superadmin fermé' 404 "$DEMO/superadmin"
   expect 'envoi de fichier refusé' 403 -X POST -H 'Content-Type: application/json' -d '{}' "$DEMO/api/admin/uploads"
   expect 'envoi de logo refusé' 403 -X POST "$DEMO/api/admin/organization/logo"
+  expect 'envoi de transfert refusé' 403 -X POST -H 'Content-Type: application/json' -d '{}' "$DEMO/api/admin/transfers"
+  expect 'fond de page de téléchargement refusé' 403 -X POST "$DEMO/api/admin/transfer-page/video"
+  expect 'transfert inconnu : 404' 404 "$DEMO/t/abcdefghij"
   expect 'clé de lien inconnue : 404' 404 "$DEMO/abcdefghij"
   redirects 'HTTP redirigé vers HTTPS' "$DEMO/admin"
 fi

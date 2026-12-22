@@ -2,6 +2,20 @@
 
 Les nouveautés de chaque version de belprise. Les numéros suivent [SemVer](https://semver.org/lang/fr/) : un changement du premier chiffre demande une réinstallation ou une opération manuelle, décrite ici.
 
+## 3.1.0 — en préparation
+
+**Transferts de fichiers** : envoyez des fichiers de toute sorte, ou un dossier entier, dans un lien qui expire tout seul au bout de 30 jours.
+
+- **Envoyer** : glisser-déposer de fichiers ou de dossiers (arborescence conservée), jusqu'à 500 fichiers et plusieurs dizaines de Go, avec reprise après une coupure ; titre, message et mot de passe facultatifs. Le lien n'apparaît qu'une fois tout envoyé : vous le transmettez par vos propres moyens.
+- **Télécharger** : pas de compte, pas d'aperçu, seulement les noms et les tailles ; chaque fichier à part (reprenable), ou tout en un ZIP préparé à la volée, sans attente (ZIP64 au-delà de 4 Go, noms accentués). Les fichiers sont toujours téléchargés, jamais ouverts dans le navigateur.
+- **Suivre** : nombre de téléchargements, par transfert et par fichier ; « Repartir sur 30 jours » à tout moment avant l'échéance, sans limite ; nouveau lien ; suppression à la main.
+- **Expiration** : la tâche planifiée efface les fichiers au bout de 30 jours. Le lien affiche alors « Ce lien a expiré » pendant 90 jours, puis la page introuvable habituelle.
+- **Page de téléchargement** à vos couleurs, la même pour tous les envois : logo, couleurs, texte d'accueil, liens vers votre site et vos réseaux sociaux ; fond de couleur, d'image ou de **vidéo** (1080p H.264 sans son, préparée dans le navigateur ou sur le serveur, image fixe sur téléphone). Aperçu ordinateur et téléphone.
+- **E-mails** : chacun choisit ce qu'il reçoit dans Réglages (premier téléchargement, téléchargements regroupés par heure, rappel trois jours avant l'expiration, expiration). Ils ne contiennent jamais le lien.
+- **Quota** : les transferts comptent dans l'espace de l'organisation ; quand il faut libérer de la place, ils partent avant les vidéos.
+- **Démo** : un transfert d'exemple et une page de téléchargement personnalisée ; aucun envoi possible.
+- **Installation** : rien à faire, la base se met à jour toute seule. Prévoyez la place disque des transferts ([guide](DEPLOIEMENT.md#44-transferts-de-fichiers--disque-et-bande-passante)) et complétez vos mentions légales (modèle mis à jour).
+
 ## 3.0.2
 
 - **Lien Visualisation** : le lecteur, commandes comprises, tient toujours dans la fenêtre, sans défilement.
