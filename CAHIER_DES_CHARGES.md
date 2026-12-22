@@ -1,7 +1,8 @@
 # belprise — Cahier des charges
 
 > Logiciel de revue vidéo créé par **belprod**, à code source disponible, que chacun installe sur son serveur.
-> Version 3.0 du cahier des charges — 14 novembre 2026 — statut : **brouillon, à valider**
+> Version 3.1 du cahier des charges — 22 décembre 2026 — statut : **validé**
+> 3.1 (produit 3.1) : **transferts de fichiers** (§5.18) : envoi de fichiers lourds par un lien qui expire au bout de 30 jours (« Repartir sur 30 jours » possible), page de téléchargement personnalisée par organisation (couleur, image ou vidéo de fond, liens), page « Ce lien a expiré », e-mails au choix de chacun. Plan : [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md).
 > 3.0 (produit 3.0) : belprise devient un **logiciel auto-hébergé, publié sur GitHub** sous licence PolyForm Shield (§5.17) ; la bêta et les forfaits nommés disparaissent (quota libre par organisation, §5.12) ; **un seul administrateur par organisation** (§2.2) ; **« Mot de passe oublié ? »** en libre-service et codes de secours de la double authentification (§5.10) ; **encodage des versions de lecture dans le navigateur ou sur le serveur** (FFmpeg facultatif, §5.7 bis) ; assistant d'installation et image Docker (§7.2) ; site vitrine du projet (§5.15) ; démo publique remise à zéro toutes les 6 h (§5.16). Nouveau départ : pas de reprise des données 2.x. Plan : [PLAN_V3.md](PLAN_V3.md).
 > 2.3 (produit 2.1.1) : **une seule version de lecture, 720p à 3 Mbit/s**, toujours encodée dans le navigateur (essai d'encodage sur le serveur o2switch : limité à un processeur par compte, abandonné) ; import présenté en deux étapes, « Envoi » puis « Optimisation », avec une seule barre de progression (§5.7 bis).
 > 2.2 (produit 2.1) : import par dossier `inbox/` supprimé ; envoi par glisser-déposer ; **versions de lecture 720p / 1080p encodées dans le navigateur et lues en HLS** (§5.7 bis) ; `.mov` H.264 / HEVC acceptés, ProRes et MXF comme masters avec une version de lecture jointe ; réinitialisation du mot de passe et de la double authentification par e-mail, à l'initiative de l'administrateur ou de l'exploitant (§5.10) ; mise à jour en une commande et installateur dans le navigateur (§7.2).
@@ -24,6 +25,7 @@ belprod (agence audiovisuelle, Paris) produit des vidéos pour ses clients. Belp
 - **livrer le master** original en téléchargement ;
 - **présenter une sélection de références** à un prospect (Collections) ;
 - **conserver une bibliothèque** des masters validés, consultable par chaque client.
+- **transférer des fichiers lourds** par un lien qui expire au bout de 30 jours, sur une page aux couleurs de l'organisation (3.1, §5.18).
 
 En V2, belprise est devenu un service à plusieurs **organisations** (agence, vidéaste, service vidéo d'une entreprise), chacune avec son espace cloisonné et ses utilisateurs.
 
@@ -53,11 +55,12 @@ Principes directeurs :
 
 | Action | Administrateur | Éditeur | Lecteur |
 |---|---|---|---|
-| Consulter clients, projets, vidéos, révisions, collections | ✓ | ✓ | ✓ |
+| Consulter clients, projets, vidéos, révisions, collections, transferts (et copier leurs liens) | ✓ | ✓ | ✓ |
 | Créer, modifier, archiver ; importer des versions ; répondre aux révisions ; gérer les liens et les collections | ✓ | ✓ | — |
+| Créer des transferts, les prolonger de 30 jours, les supprimer avant l'échéance, régénérer leur lien (§5.18) | ✓ | ✓ | — |
 | Supprimer définitivement (client, projet, vidéo, version) | ✓ | — | — |
 | Inviter, modifier, retirer des utilisateurs ; réinitialiser leur accès | ✓ | — | — |
-| Réglages de l'organisation (nom, logo, couleurs, double authentification obligatoire) | ✓ | — | — |
+| Réglages de l'organisation (nom, logo, couleurs, double authentification obligatoire, page de téléchargement des transferts) | ✓ | — | — |
 | Transférer le rôle d'administrateur | ✓ | — | — |
 
 - Un utilisateur appartient à **une seule organisation**.
@@ -73,9 +76,10 @@ Principes directeurs :
 | **Lien Client (vidéo)** | Le client | Lien secret propre à chaque vidéo | Passer d'une version à l'autre, lire et poster des révisions, répondre, valider une version, télécharger le master |
 | **Lien Visualisation (vidéo)** | N'importe qui ayant le lien | Lien secret propre à chaque vidéo, distinct du lien Client | Regarder la vidéo, rien d'autre |
 | **Lien Collection** | Un prospect | Lien secret propre à chaque collection | Regarder les vidéos sélectionnées, rien d'autre |
+| **Lien de transfert** (3.1) | Toute personne qui a le lien | Lien secret propre à chaque transfert, valable 30 jours (§5.18) | Télécharger les fichiers du transfert, rien d'autre |
 
 - **Pas de compte client.** Pour réviser, la personne saisit simplement son nom, que le navigateur mémorise.
-- **Options de chaque lien** : mot de passe facultatif, date d'expiration facultative, désactivation, **régénération** (nouvelle clé, l'ancienne devient invalide).
+- **Options de chaque lien** : mot de passe facultatif, date d'expiration facultative, désactivation, **régénération** (nouvelle clé, l'ancienne devient invalide). Le lien de transfert a une échéance fixe de 30 jours, prolongeable (§5.18), à la place de la date d'expiration facultative.
 
 ---
 
@@ -88,7 +92,8 @@ Organisation   (quota, utilisateurs, identité visuelle)
  │         └── Vidéo  (n° court, ex. 1042 — tags libres)
  │              └── Version  (V1, V2, V3…)
  │                   └── Révisions (et leurs réponses)
- └── Collection  (sélection ordonnée de vidéos de l'organisation)
+ ├── Collection  (sélection ordonnée de vidéos de l'organisation)
+ └── Transfert   (fichiers à télécharger par un lien, 30 jours — 3.1)
 ```
 
 - **Tags libres** sur les vidéos, avec autocomplétion à partir des tags de l'organisation.
@@ -115,6 +120,7 @@ L'application doit avoir son propre hôte, distinct de tout site indexable : ell
 |---|---|---|
 | Espace client | `/{clé}` | `/kfmxqtrwpz` |
 | Collection | `/{clé}` (même forme, type reconnu par le serveur) | `/hqzrwmbtxe` |
+| Transfert (3.1) | `/{clé}` (même forme) | `/wtmzkqrhae` |
 | Vidéo — lien Client | `/v/{n°}{clé}` | `/v/1042kfmxqtrwpz` |
 | Vidéo — lien Visualisation | `/v/{n°}{clé}` (clé différente) | `/v/1042hbnwzcxqre` |
 | Administration des organisations | `/admin` | |
@@ -331,15 +337,16 @@ Usage : réunir des vidéos existantes de l'organisation pour un prospect (par e
 **Quota** (3.0) : fixé librement par le super-administrateur pour chaque organisation, en Go, ou **sans limite** (l'espace libre du disque reste la seule borne). Les forfaits nommés de la V2 disparaissent. Clients et utilisateurs illimités.
 
 **Quota**
-- Comptent : masters, couvertures, vignettes, planches, logos, envois en cours.
+- Comptent : masters, couvertures, vignettes, planches, logos, envois en cours, fichiers des transferts et fonds de leur page de téléchargement (3.1). La jauge distingue « Vidéos » et « Transferts ».
 - Jauge utilisé / quota dans l'administration ; alerte à 80 % ; **nouveaux envois bloqués à 100 %** ; un envoi qui ferait dépasser le quota est refusé dès le départ avec l'espace restant.
 
 **Déclassement**
 1. Le super-administrateur abaisse le quota d'une organisation **sous l'espace qu'elle utilise**.
 2. **E-mail immédiat** à l'administrateur de l'organisation : nouveau quota, espace à libérer, **date de purge à J+30**, marche à suivre pour récupérer les masters.
 3. Pendant 30 jours : nouveaux envois bloqués ; consultation, téléchargement et suppression possibles ; bandeau d'échéance ; rappels par e-mail à J-7 et J-1.
-4. **À J+30**, si le stockage dépasse toujours le quota, Belprise **supprime des vidéos entières** jusqu'à repasser sous le quota, puis envoie un e-mail récapitulatif. Ordre de suppression :
-   - d'abord les **vidéos archivées** (bibliothèque client), puis les autres ;
+4. **À J+30**, si le stockage dépasse toujours le quota, Belprise **supprime des transferts puis des vidéos entières** jusqu'à repasser sous le quota, puis envoie un e-mail récapitulatif. Ordre de suppression :
+   - d'abord les **transferts** (3.1), du plus ancien au plus récent ;
+   - puis les **vidéos archivées** (bibliothèque client), puis les autres ;
    - dans chaque groupe, de la **dernière activité la plus ancienne** à la plus récente (activité au sens du §5.13 : nouvelle version ou nouvelle révision ; à défaut, date de création).
 5. Si le quota est relevé au-dessus de l'espace utilisé avant l'échéance, ou si l'organisation libère assez d'espace, la purge est annulée.
 
@@ -366,12 +373,13 @@ La purge ne supprime jamais plus que le nécessaire, est journalisée, et dispos
 
 - Envoyés par le serveur de l'hébergeur (fonction `mail()` de PHP, sans dépendance externe), au nom de belprise, avec l'expéditeur choisi à l'installation.
 - Messages : invitation, mot de passe oublié et réinitialisation, déclassement et rappels, purge effectuée, suppression d'organisation (demande, rappels, exécution), e-mail de test de l'assistant d'installation.
+- **Transferts (3.1)**, à l'auteur et sur ses propres transferts, **chacun choisissant dans « Mon compte → E-mails »** ce qu'il reçoit : premier téléchargement (oui par défaut) ; chaque nouveau téléchargement, regroupés au plus une fois par heure et par transfert (non) ; rappel 3 jours avant l'échéance si le transfert n'a jamais été téléchargé (oui) ; rappel 3 jours avant l'échéance dans tous les cas (non) ; transfert expiré et fichiers effacés (non). Ils mènent à la fiche dans l'administration, jamais au lien de transfert.
 - En français, texte et HTML simple, **sans image distante ni pixel de suivi**.
 - Domaine d'envoi configuré avec SPF et DKIM.
 
 ### 5.15 Site vitrine du projet (belprise.fr)
 
-- **Accueil** : présentation de l'outil et de ses fonctions clés (revue à l'image près, révisions sur instant ou plage, export EDL, espace client aux couleurs du client, collections, versions de lecture HLS, auto-hébergement sans pistage), liens vers la **démo** (§5.16) et vers le **dépôt GitHub**.
+- **Accueil** : présentation de l'outil et de ses fonctions clés (revue à l'image près, révisions sur instant ou plage, export EDL, espace client aux couleurs du client, collections, transferts de fichiers, versions de lecture HLS, auto-hébergement sans pistage), liens vers la **démo** (§5.16) et vers le **dépôt GitHub**.
 - **Versions** : liste des versions et de leurs nouveautés, générée à la compilation depuis `CHANGELOG.md` (une version marquée « en préparation » n'est pas proposée au téléchargement ; seules les versions 3.x sont publiques).
 - **Téléchargements** : archive `.zip` de la dernière version avec son empreinte SHA-256, versions précédentes, commande pour l'image Docker.
 - **Documentation** : le guide d'installation (`DEPLOIEMENT.md`, mutualisé, Docker, Apache, mise à jour), et des modèles de mentions légales et de politique de confidentialité pour les exploitants (`docs/modeles/`).
@@ -386,11 +394,12 @@ La purge ne supprime jamais plus que le nécessaire, est journalisée, et dispos
 - **Accès** : comptes de démo (administrateur, éditeur, lecteur) dont les identifiants sont affichés sur l'écran de connexion. `/superadmin` est fermé.
 - **Remise à l'état initial toutes les 6 h** par la tâche planifiée (restauration d'un instantané de la base et des fichiers). Un bandeau indique le temps restant avant la prochaine remise à zéro.
 - **Garde-fous** :
-  - **aucun envoi de fichier** : ni vidéo, ni logo. Les boutons et le glisser-déposer sont masqués, et le serveur refuse tout envoi ;
+  - **aucun envoi de fichier** : ni vidéo, ni logo, ni fichier de transfert, ni fond de page de téléchargement. Les boutons et le glisser-déposer sont masqués, et le serveur refuse tout envoi ;
   - aucun e-mail envoyé ;
   - mot de passe, e-mail et double authentification des comptes de démo non modifiables ;
   - transfert du rôle d'administrateur et suppression de l'organisation impossibles.
 - Tout le reste fonctionne : créer des clients, projets et vidéos, réviser, répondre, valider, changer des statuts, gérer des liens et des collections, exporter l'EDL.
+- **Transferts** (3.1) : un transfert d'exemple prérempli (fichiers légers), téléchargeable, et une page de téléchargement personnalisée, remis à zéro avec le reste.
 
 ### 5.17 Licence et publication
 
@@ -398,6 +407,52 @@ La purge ne supprime jamais plus que le nécessaire, est journalisée, et dispos
 - Les bibliothèques empaquetées gardent leur licence (mediabunny MPL-2.0, hls.js Apache-2.0, polices OFL) ; leur liste est dans `THIRD_PARTY.md`.
 - Code publié sur **GitHub**, avec un historique neuf à partir de la 3.0. Chaque version (étiquette `v3.x.y`) produit automatiquement : tests, archive `.zip` et empreinte, image Docker (`ghcr.io`), notes de version, `versions.json`.
 - Documents : `README.md`, `CONTRIBUTING.md`, `SECURITY.md` (signaler une faille en privé), `CHANGELOG.md`.
+
+### 5.18 Transferts de fichiers (3.1)
+
+Usage : envoyer des fichiers lourds (rushes, exports, sous-titres, visuels) à un client ou à un prestataire par un simple lien, **depuis sa propre installation**, sans projet ni vidéo de revue. Ce n'est ni de la revue, ni un stockage durable.
+
+**Espace « Transferts »** (menu de l'administration, sous « Collections »)
+- Commun à toute l'équipe : chacun voit tous les transferts de l'organisation, avec leur auteur. Droits au §2.2.
+- **Liste** : titre, nombre de fichiers, poids, auteur, date d'envoi, échéance (« expire dans 12 jours », en couleur d'alerte sous 3 jours), **nombre de téléchargements**, état (En cours d'envoi / Actif / Désactivé / Expiré). Filtres : état, auteur ; recherche par titre ou nom de fichier.
+- **Fiche** : message, fichiers, nombre de téléchargements du transfert (premier et dernier) et de chaque fichier ; lien (copier, mot de passe, désactiver, régénérer) ; **« Repartir sur 30 jours »** ; **« Supprimer maintenant »**.
+- Tableau de bord : compteur « Transferts actifs » ; activité « Transfert envoyé », « Premier téléchargement ».
+
+**Créer un transfert** (Éditeur, Administrateur)
+- **Fichiers** de tout type, par glisser-déposer ou sélection ; **dossiers acceptés**, arborescence conservée ; 500 fichiers au plus ; seuls le quota et le disque limitent la taille.
+- **Titre** facultatif (par défaut : le premier fichier, « et N autres ») ; **message** facultatif (2 000 caractères, texte brut) ; **mot de passe** facultatif.
+- **Envoi** : même mécanique que les masters (§5.7 : morceaux de 32 Mo, reprise, empreinte vérifiée, progression). La page reste ouverte jusqu'à la fin ; un envoi interrompu se reprend depuis la liste et s'efface au bout de 24 h. Refus dès le départ si le quota serait dépassé.
+- **Le lien n'est montré qu'à la fin de l'envoi** ; avant, son adresse renvoie la 404 neutre.
+- **Pas d'envoi par e-mail** : belprise génère le lien, l'utilisateur le transmet par ses propres moyens. Aucune adresse de destinataire n'est saisie ni stockée.
+
+**Expiration**
+- **30 jours** après la fin de l'envoi. **« Repartir sur 30 jours »** (Éditeur, Administrateur), à tout moment avant l'échéance et sans limite : l'échéance passe à 30 jours à partir de maintenant, le lien ne change pas.
+- À l'échéance, la tâche planifiée désactive le lien, efface les fichiers et garde une **trace sans fichier** (titre, auteur, nombre et poids des fichiers, dates, téléchargements), visible « Expiré » pendant 90 jours puis effacée. Journal, mode d'essai (`cron.php --dry-run`), jamais plus que prévu.
+- **Supprimer maintenant** : même effet, immédiat, après confirmation. **Désactiver** : le lien coupe, les fichiers restent, l'échéance ne bouge pas. **Régénérer** : nouvelle clé ; l'ancienne renvoie la 404 neutre.
+
+**Page de téléchargement** (destinataire, sans compte)
+- Sur le fond personnalisé, un panneau uni : logo, « Fichiers envoyés par *organisation* », texte d'accueil, titre, message, **« Disponible jusqu'au … »**, liens de l'organisation.
+- **Liste des fichiers : nom (et chemin) et poids seulement, sans aucun aperçu** ; un bouton « Télécharger » par fichier, reprenable (Range).
+- **Un seul fichier** : téléchargé tel quel. **Plusieurs** : « Tout télécharger » donne une archive **ZIP assemblée à la volée au clic**, sans recompression ni fichier temporaire, qui démarre immédiatement (ZIP64 au-delà de 4 Go) ; rien n'est préparé à l'envoi.
+- Mot de passe : formulaire neutre, comme les autres liens.
+- **Page « Ce lien a expiré »** (statut 410) pour un transfert expiré ou supprimé dont la trace existe encore : la date d'expiration, l'invitation à contacter l'expéditeur, la personnalisation de l'organisation ; ni titre, ni fichiers, ni message. Exception à la 404 neutre, voir §6.
+- Signature « **belprise.** · propulsé par belprod », non personnalisable. Page entièrement utilisable sur téléphone.
+
+**Personnalisation de la page de téléchargement** (Administrateur, « Réglages → Page de téléchargement »)
+- **Une seule par organisation**, pour tous ses transferts et pour la page « Ce lien a expiré ». Aperçu en direct, sur ordinateur et téléphone.
+- **Logo** (SVG, PNG, WebP) et **couleurs** de fond, de texte et d'accent, avec l'avertissement de contraste ; par défaut ceux de l'organisation.
+- **Fond** au choix : **une couleur**, **une image** (JPEG ou WebP, 10 Mo au plus, recadrée pour couvrir l'écran) ou **une vidéo** :
+  - envoyée en MP4 ou MOV, H.264, **jusqu'en 1080p**, 60 s et 500 Mo au plus ;
+  - **belprise prépare la version affichée** : H.264 en MP4, 1080p au plus, **sans son**, environ 3 Mbit/s, `faststart`. Là où se font les versions de lecture (§5.7 bis) : dans le navigateur de l'administrateur, ou sur le serveur par la tâche planifiée si FFmpeg est présent. Le fichier envoyé est effacé une fois la préparation réussie ; d'ici là, le fond précédent reste ;
+  - lecture automatique, muette, en boucle, sans commandes, avec un bouton pause ;
+  - une **image fixe** (première image, ou choisie) la remplace sur téléphone, en mode « économie de données » et avec `prefers-reduced-motion`.
+- **Texte d'accueil** court.
+- **Liens** : jusqu'à 8, ordonnés ; chacun a un type qui choisit son icône (Site internet, Instagram, LinkedIn, Facebook, YouTube, Vimeo, TikTok, X, Behance, Autre avec un libellé) et une adresse `https://`. Icônes dessinées dans belprise, aucune ressource chargée depuis les réseaux sociaux ; ouverture dans un nouvel onglet avec `noopener` et `noreferrer`.
+- Pas de personnalisation par transfert.
+
+**Téléchargements comptés** : un téléchargement qui démarre au début d'un fichier ; « Tout télécharger » compte pour le transfert et pour chacun de ses fichiers ; la reprise d'un téléchargement coupé ne compte pas deux fois. Ni adresse IP, ni identité, ni appareil enregistrés.
+
+**E-mails** : voir §5.14.
 
 ---
 
@@ -436,6 +491,13 @@ La purge ne supprime jamais plus que le nécessaire, est journalisée, et dispos
 - Invitations : jeton aléatoire stocké sous forme d'empreinte, à usage unique, valable 7 jours.
 
 **Liens protégés par mot de passe** : formulaire neutre, mêmes protections contre les tentatives répétées, cookie limité au lien.
+
+**Transferts (3.1)**
+- **Seule exception à la 404 neutre** : un transfert **expiré ou supprimé** dont la trace existe encore (90 jours) affiche la page « Ce lien a expiré » (statut 410), sans titre, fichiers ni message. Une clé fausse, l'ancienne clé d'un lien régénéré, un lien désactivé, un transfert en cours d'envoi ou une trace effacée donnent la 404 neutre. Une clé de 10 lettres ne se devine pas : la page ne renseigne que celui qui avait le lien.
+- Fichiers servis uniquement par PHP, par URL signée avec Range, **toujours en pièce jointe** (`Content-Disposition: attachment`, nom encodé selon la RFC 6266) avec `nosniff` : un fichier HTML ou SVG envoyé ne s'exécute jamais. Aucun fichier de transfert n'est affiché dans la page.
+- Noms de fichiers nettoyés à l'arrivée (caractères de contrôle, `..`, chemins absolus) ; sur le disque, un identifiant, jamais le nom d'origine.
+- Image et vidéo de fond vérifiées par leur contenu ; liens personnalisés en `https://` uniquement, contrôlés côté serveur.
+- Les fichiers ne sont pas analysés (aucun antivirus, aucun service tiers) : chaque organisation répond de ce qu'elle envoie (modèles de mentions légales).
 
 **Suppressions automatiques** (archivage, purge) : confirmation ou préavis, journal, mode d'essai, tests de cohérence fichiers / base.
 
@@ -529,6 +591,9 @@ belprise/
 - `collections` (id, organization_id, titre, introduction, couleurs, logo, dates), `collection_videos` (collection_id, video_id, position)
 - `links` (id, type `space|client|view|collection`, cible_id, clé UNIQUE, mot_de_passe_hash, expire_le, actif, dates)
 - `comments` — les révisions (id, version_id, parent_id, auteur_nom, auteur_jeton_hash, est_admin, frame_in, frame_out NULL, texte, statut `todo|done|refused`, lu, dates, supprimé_le)
+- `transfers` (3.1 : id, organization_id, auteur_id, titre, message, état `uploading|active|disabled|expired|deleted`, taille_totale, téléchargements, premier_téléchargement_le, dernier_téléchargement_le, créé_le, envoyé_le, expire_le, prolongé_le, effacé_le), `transfer_files` (id, transfer_id, chemin_affiché, nom_stockage, type_mime, taille, empreinte, téléchargements, dernier_téléchargement_le) ; `links` reçoit le type `transfer`
+- `transfer_pages` (organization_id, logo, couleurs, type_de_fond `color|image|video`, fichier_de_fond, image_fixe, état_préparation, texte_accueil), `transfer_page_links` (id, organization_id, type, adresse, libellé, position)
+- `notification_settings` (user_id, type, actif) : les e-mails choisis par chacun (§5.14)
 - `uploads`, `login_attempts`, `settings` (dont le mode d'encodage et la dernière version connue)
 
 Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'affichage.
@@ -571,7 +636,7 @@ Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'af
 
 ---
 
-## 9. Hors périmètre de la V3
+## 9. Hors périmètre de la V3 et de la 3.1
 
 - Filigrane ; plusieurs qualités de lecture (une seule, 720p à 3 Mbit/s).
 - Masters `.mkv` / VP9.
@@ -587,6 +652,7 @@ Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'af
 - Export de marqueurs pour Premiere (XML ou CSV), export PDF des révisions.
 - Interface en plusieurs langues (français uniquement).
 - Notifications par e-mail des nouvelles révisions (seuls les e-mails du §5.14 sont prévus).
+- **Transferts** (§5.18) : dépôt de fichiers par le destinataire ; durée choisie à la création ; envoi du lien par e-mail depuis belprise ; aperçu des fichiers ; personnalisation par transfert ; vidéo de fond avec son ; statistiques par personne, adresse IP ou pays ; chiffrement de bout en bout, antivirus ; conversion d'un transfert en vidéo de revue ; API publique.
 
 ---
 
@@ -629,6 +695,15 @@ Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'af
 27. Une nouvelle version publiée sur belprise.fr est annoncée dans `/superadmin` le lendemain au plus tard ; aucun navigateur ne contacte belprise.fr ; avec `'update_check' => false`, le serveur non plus.
 28. L'archive publiée sur GitHub s'installe sur un Apache classique et sur l'hébergement mutualisé de référence, et son empreinte SHA-256 correspond à celle du site vitrine.
 
+### 10.4 Critères 3.1 (transferts)
+
+29. Un dossier de plusieurs fichiers, dont un de plus de 4 Go, s'envoie, reprend après une coupure, et son lien n'apparaît qu'à la fin ; le destinataire télécharge chaque fichier (reprenable) et « Tout télécharger » démarre immédiatement et donne un ZIP valide, arborescence comprise.
+30. À J+30, les fichiers d'un transfert sont effacés, rien de plus, et son lien affiche « Ce lien a expiré » ; un transfert prolongé à J+28 reste en ligne jusqu'à J+58 ; une clé régénérée, désactivée ou fausse renvoie la 404 neutre (tests avec horloge simulée).
+31. Un fichier HTML ou SVG envoyé se télécharge et ne s'affiche jamais dans le navigateur.
+32. La page de téléchargement reprend la personnalisation de l'organisation (couleur, image ou vidéo de fond préparée par belprise, liens) ; sur téléphone, la vidéo est remplacée par l'image fixe ; aucune requête vers un domaine tiers.
+33. Le nombre de téléchargements s'affiche par transfert et par fichier ; une reprise ne compte pas deux fois ; chaque utilisateur ne reçoit que les e-mails qu'il a choisis.
+34. Chaque route des transferts est couverte par les tests d'accès (rôles, autre organisation, super-administrateur, sans session) ; la démo refuse tout envoi.
+
 ---
 
 ## 11. Points ouverts
@@ -654,6 +729,8 @@ Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'af
 | Q14 | Purge : « plus ancienne » selon la création ou la dernière activité ? | **Décidé** : dernière activité |
 | Q15 | Purge : ordre des vidéos archivées ? | **Décidé** : archivées en premier |
 | Q16 | Domaines ? | **Révisé (3.0)** : `belprise.fr` (vitrine du projet), `demo.belprise.fr` (démo), `app.belprise.fr` (installation de belprod) |
+
+Les décisions des transferts (Q-T1 à Q-T16, 3.1) sont dans [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md).
 
 Les décisions de la V3 (D1 à D14 : licence, GitHub, nom interne, double authentification, mot de passe oublié, encodage, formats, avis de version, langue, quota, nouveau départ, démo, organisations, réglage de l'encodage) sont détaillées dans [PLAN_V3.md](PLAN_V3.md).
 

@@ -3,10 +3,10 @@
 > Le produit s'appelle **belprise** (anciennement Belvue, domaine pris). Dans tout ce que voient les utilisateurs : « belprise » (logo « belprise. », « Belprise » en début de phrase). Jusqu'à la 2.x, le code s'appelait `Belvue` ; depuis la V3 il s'appelle aussi `Belprise` (espace de noms, cookies, base `belprise.sqlite`).
 
 Logiciel de revue vidéo de belprod (façon frame.io / Vimeo), **à code source disponible (PolyForm Shield) et auto-hébergé** depuis la V3 : chaque installation a un super-administrateur qui crée ses organisations ; chaque organisation a un seul administrateur et son équipe. Pas de bêta ni de forfaits.
-**Source de vérité : [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md)** (version 3.0). Les points marqués « [À décider] » prennent la proposition indiquée tant qu'ils ne sont pas tranchés. En cas de doute ou de contradiction, le cahier des charges l'emporte ; s'il est muet, demander avant d'inventer.
+**Source de vérité : [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md)** (version 3.1). Les points marqués « [À décider] » prennent la proposition indiquée tant qu'ils ne sont pas tranchés. En cas de doute ou de contradiction, le cahier des charges l'emporte ; s'il est muet, demander avant d'inventer.
 
 ## Méthode de travail
-- On avance **phase par phase** : V1 et V2 sont livrées (plans dans `interne/`, hors dépôt public), **V3 dans [PLAN_V3.md](PLAN_V3.md)**. À la fin de chaque phase :
+- On avance **phase par phase** : V1 et V2 sont livrées (plans dans `interne/`, hors dépôt public), la V3 aussi ([PLAN_V3.md](PLAN_V3.md)) ; **3.1 (transferts de fichiers) dans [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md)**. À la fin de chaque phase :
   - lancer les tests ;
   - faire une démonstration rapide de ce qui marche ;
   - faire un commit Git local ;
@@ -23,7 +23,7 @@ Logiciel de revue vidéo de belprod (façon frame.io / Vimeo), **à code source 
 - **SQLite** via PDO, mode WAL. Migrations SQL versionnées dans `app/migrations/`, appliquées automatiquement au démarrage.
 - **Svelte 5 + Vite + TypeScript** dans `frontend/`, compilé dans `public/assets/`. Le serveur n'exécute jamais Node.
 - **FFmpeg facultatif, jamais requis.** Aucun autre binaire externe.
-  - Par défaut, l'analyse vidéo (métadonnées via `mp4box.js`, miniatures, planche de miniatures) et l'encodage des versions de lecture (mediabunny) se font **dans le navigateur de l'admin**.
+  - Par défaut, l'analyse vidéo (métadonnées via `mp4box.js`, miniatures, planche de miniatures) et l'encodage des versions de lecture et de la vidéo de fond des transferts (mediabunny) se font **dans le navigateur de l'admin**.
   - FFmpeg / ffprobe ne servent qu'à l'**encodage sur le serveur**, choisi par le super-administrateur quand ils sont présents (inclus dans l'image Docker). Les encodages ne sont lancés que par la tâche planifiée (ou `encode-test.php`), en priorité basse, avec un nombre de fils limité ; jamais pendant une requête HTTP. Seule la détection (`ffmpeg -version`) est permise dans une requête. Sans FFmpeg, tout doit fonctionner.
 - **E-mails** : fonction `mail()` de PHP uniquement (aucune bibliothèque), sans image distante ni pixel de suivi.
 - **Tâches planifiées** : une seule entrée, `app/bin/cron.php`, lancée par le cron de l'hébergeur, protégée par un verrou.
@@ -56,9 +56,11 @@ Logiciel de revue vidéo de belprod (façon frame.io / Vimeo), **à code source 
 ## Sécurité : règles non négociables
 - Toute réponse HTTP de l'application porte `X-Robots-Tag` (noindex, noai…), une CSP stricte, `Referrer-Policy: no-referrer`, `X-Content-Type-Options` et `X-Frame-Options`. Seul le site vitrine (hôte distinct) est indexable.
 - Toute URL non autorisée (clé fausse, lien désactivé, expiré, média non signé, identifiant d'une autre organisation) renvoie **la même 404 neutre**.
+  - **Seule exception** (3.1) : un **transfert expiré ou supprimé** dont la trace existe encore affiche « Ce lien a expiré » (410), sans titre, fichiers ni message. Lien de transfert désactivé, régénéré, en cours d'envoi ou trace effacée : 404 neutre.
+- Fichiers des transferts : toujours servis **en pièce jointe** (`Content-Disposition: attachment`, `nosniff`), jamais affichés ; noms nettoyés, stockés sous un identifiant.
 - **Cloisonnement** : chaque requête de l'administration est filtrée par l'organisation de l'utilisateur connecté et vérifiée selon son rôle (Administrateur, Éditeur, Lecteur). Aucune route de contenu n'accepte une session de super-administrateur. **Un seul administrateur par organisation**, vérifié côté serveur.
-- **Mode démo** (`'demo' => true`) : le serveur refuse tout envoi de fichier (vidéo, logo) et toute modification des comptes de démo, quel que soit l'appel.
-- Suppressions automatiques (archivage, purge, suppression d'organisation) : préavis comme prévu au cahier des charges, journal, mode d'essai sans suppression.
+- **Mode démo** (`'demo' => true`) : le serveur refuse tout envoi de fichier (vidéo, logo, fichier de transfert, fond de page de téléchargement) et toute modification des comptes de démo, quel que soit l'appel.
+- Suppressions automatiques (archivage, purge, suppression d'organisation, expiration des transferts) : préavis comme prévu au cahier des charges, journal, mode d'essai sans suppression.
 - Les médias sont servis uniquement par PHP, via une URL signée HMAC avec expiration, et gèrent les requêtes Range. `X-Sendfile` est optionnel, activé par la configuration.
 - Comptes (utilisateurs, super-administrateur) :
   - mot de passe en Argon2id ;
@@ -108,4 +110,5 @@ Mettre ce tableau à jour si une commande change.
 - Upload découpé : reprise, morceau en double, empreinte invalide.
 - Contrôle d'accès de chaque route API (admin / client / visualisation / anonyme), et en V2 pour chaque rôle, pour un utilisateur d'une autre organisation et pour le super-administrateur.
 - Quotas, archivage, déclassement et suppression d'organisation : avec une horloge simulée (J0, J+29, J+30), sans jamais supprimer plus que prévu.
+- 3.1 (transferts) : expiration avec horloge simulée (J0, J+29, J+30, prolongation à J+28), page « Ce lien a expiré » contre 404 neutre, ZIP à la volée (ZIP64, noms accentués), en-têtes `attachment` / `nosniff`, noms de fichiers piégés, compteur de téléchargements (reprise non comptée), préparation de la vidéo de fond avec un faux FFmpeg, choix des e-mails, refus de tout envoi en mode démo.
 - V3 : mot de passe oublié (réponse identique, limitation, lien unique d'une heure), codes de secours, un seul administrateur et transfert du rôle, file d'encodage serveur avec un faux FFmpeg (réussite, échec, coupure, verrou), refus de tout envoi en mode démo, remise à zéro de la démo (horloge simulée).
