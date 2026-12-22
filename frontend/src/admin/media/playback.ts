@@ -19,6 +19,7 @@ import {
   StreamTarget,
   UrlSource,
   canEncodeVideo,
+  type EncodedPacket,
   type ConversionVideoOptions,
   type Target,
 } from 'mediabunny';
@@ -48,6 +49,34 @@ export function qualitiesFor(sourceHeight: number): Quality[] {
   const fitting = QUALITIES.filter((q) => q.height <= sourceHeight);
   if (fitting.length > 0) return fitting;
   return [{ height: Math.max(2, sourceHeight - (sourceHeight % 2)), bitrate: QUALITIES[0]!.bitrate }];
+}
+
+/**
+ * The AAC encoder's priming samples come before time zero (mediabunny shifts
+ * them there). HLS players start their timeline at the earliest sample of
+ * any track: the video then started about 44 ms late, one frame off the
+ * master's timecode. Dropping the audio packets that end before zero makes
+ * the video start the timeline, as in the master (a few inaudible
+ * milliseconds of sound are lost). Relies on mediabunny's muxer: without it,
+ * nothing changes.
+ */
+type AudioMuxer = { addEncodedAudioPacket(track: unknown, packet: EncodedPacket, meta?: { decoderConfig?: unknown }): Promise<void> };
+
+export function dropAudioPriming(output: Output): void {
+  const muxer = (output as unknown as { _muxer?: Partial<AudioMuxer> })._muxer;
+  if (typeof muxer?.addEncodedAudioPacket !== 'function') return;
+  const add = muxer.addEncodedAudioPacket.bind(muxer);
+  // The first packet carries the decoder configuration: kept for the first packet written.
+  let heldConfig: unknown;
+  muxer.addEncodedAudioPacket = (track, packet, meta) => {
+    if (packet.timestamp + packet.duration <= 1e-6) {
+      heldConfig = meta?.decoderConfig ?? heldConfig;
+      return Promise.resolve();
+    }
+    const merged = heldConfig !== undefined && !meta?.decoderConfig ? { ...meta, decoderConfig: heldConfig } : meta;
+    heldConfig = undefined;
+    return add(track, packet, merged);
+  };
 }
 
 export interface PlaybackFiles {
@@ -112,6 +141,8 @@ export async function encodePlayback(
       return new StreamTarget(writable as unknown as WritableStream);
     }),
   });
+
+  dropAudioPriming(output);
 
   const conversion = await Conversion.init({
     input,

@@ -293,6 +293,9 @@ final class ServerEncoder
             ],
             $audio ? ['-c:a', 'aac', '-b:a', self::AUDIO_KBPS . 'k', '-ac', '2'] : [],
             [
+                // Video and sound start at zero, like the master: otherwise the B-frame delay and the AAC
+                // priming push the first image 2 frames late, and the 720p's timecode is off.
+                '-avoid_negative_ts', 'disabled',
                 '-f', 'hls', '-hls_time', (string) self::SEGMENT_SECONDS, '-hls_playlist_type', 'vod',
                 '-hls_segment_type', 'fmp4', '-hls_flags', 'single_file',
                 '-hls_segment_filename', $dir . '/playlist-%v.mp4', '-master_pl_name', 'master.m3u8',

@@ -187,6 +187,11 @@ final class ServerEncodingTest extends LifecycleTestCase
         $args = file($log, FILE_IGNORE_NEW_LINES);
         $i = array_search('-i', $args, true);
         self::assertSame(['-protocol_whitelist', 'file', '-f', 'mov'], array_slice($args, $i - 4, 4));
+        // Video and sound start at zero, like the master (no 2-frame shift of the 720p's timecode).
+        $k = array_search('-avoid_negative_ts', $args, true);
+        self::assertNotFalse($k);
+        self::assertSame('disabled', $args[$k + 1]);
+        self::assertGreaterThan($i, $k, 'an output option');
     }
 
     public function testTheServerMakesThePosterThumbnailAndSheetWhenTheVersionHasNone(): void
