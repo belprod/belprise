@@ -2,7 +2,7 @@
 
 Les nouveautés de chaque version de belprise. Les numéros suivent [SemVer](https://semver.org/lang/fr/) : un changement du premier chiffre demande une réinstallation ou une opération manuelle, décrite ici.
 
-## 3.2.0 — en préparation
+## 3.2.0 — 22 décembre 2026
 
 - **Avis par e-mail des révisions** : l'administrateur et les éditeurs apprennent par e-mail ce que leurs clients ont écrit, répondu ou validé. Un seul e-mail groupé une heure après la première révision, ou un récapitulatif chaque matin à 8 h, ou rien : chacun choisit dans « Mon compte ». Les lecteurs et ce que fait l'équipe ne déclenchent rien ; la démo n'envoie rien.
 - **Marqueurs pour Premiere Pro** : à côté de l'EDL pour DaVinci Resolve, « Premiere (XML) » exporte les révisions (toutes ou « à faire ») en marqueurs, au bon timecode, avec l'auteur et le statut. Dans Premiere : Fichier → Importer, puis cocher Marqueurs → « Copier-coller inclut les marqueurs de séquence », copier le plan noir « belprise — révisions » et le coller au début de votre séquence.
