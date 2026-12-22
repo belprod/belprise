@@ -19,6 +19,8 @@ export interface StorageUsage {
   quotaLabel: string;
   used: number;
   reserved: number;
+  /** Part of "used" taken by the transfers (3.1) */
+  transfers?: number;
   /** (used + reserved) / quota */
   ratio: number;
 }

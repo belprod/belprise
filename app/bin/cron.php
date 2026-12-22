@@ -18,6 +18,7 @@ use Belprise\Install\Environment;
 use Belprise\Lifecycle\Downgrade;
 use Belprise\Lifecycle\Notices;
 use Belprise\Lifecycle\OrganizationDeletion;
+use Belprise\Lifecycle\TransferLifecycle;
 use Belprise\Mail\NativeMailer;
 use Belprise\Media\AutoArchiver;
 use Belprise\Media\ServerEncoder;
@@ -88,6 +89,8 @@ $notices = new Notices($db, new NativeMailer($config->mailFrom), $config->appUrl
 $events = array_merge(
     (new Downgrade($db, $storage, $notices))->run($now, $dryRun),
     (new OrganizationDeletion($db, $storage, $notices))->run($now, $dryRun),
+    // Transfers (3.1): deadline, traces, unfinished uploads, the e-mails each author chose.
+    (new TransferLifecycle($db, $storage, $notices))->run($now, $dryRun),
 );
 foreach ($events as $event) {
     printf("%s%s — %s : %s\n", $prefix, $event['organization'], $event['event'], $event['details']);

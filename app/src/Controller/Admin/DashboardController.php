@@ -43,13 +43,46 @@ final class DashboardController
                 WHERE c.organization_id = ? AND v.archived_at IS NULL AND p.archived_at IS NULL AND c.archived_at IS NULL'),
             'todo' => $counts['todo'],
             'unread' => $counts['unread'],
+            'transfers' => $this->services->transfers()->activeCount(),
             'storage' => $this->services->quota()->usage($org),
             'recent' => [
+                'transfers' => $this->recentTransfers(),
                 'videos' => $this->recentVideos(),
                 'projects' => $this->recent('project'),
                 'clients' => $this->recent('client'),
             ],
         ]);
+    }
+
+    /**
+     * Transfers sent and first downloads (§5.18), newest first.
+     *
+     * @return list<array{id: int, name: string, context: string, summary: string, at: string}>
+     */
+    private function recentTransfers(): array
+    {
+        $events = [];
+        foreach ($this->services->transfers()->list() as $row) {
+            if ($row['sent_at'] !== null) {
+                $events[] = ['id' => (int) $row['id'], 'name' => (string) $row['title'], 'context' => (string) $row['author_name'], 'summary' => 'Transfert envoyé', 'at' => (string) $row['sent_at']];
+            }
+            if ($row['first_download_at'] !== null) {
+                $events[] = ['id' => (int) $row['id'], 'name' => (string) $row['title'], 'context' => (string) $row['author_name'], 'summary' => 'Premier téléchargement', 'at' => (string) $row['first_download_at']];
+            }
+        }
+        usort($events, static fn (array $a, array $b) => strcmp($b['at'], $a['at']));
+        // One line per transfer: its latest event.
+        $seen = [];
+        $out = [];
+        foreach ($events as $event) {
+            if (isset($seen[$event['id']]) || count($out) >= 6) {
+                continue;
+            }
+            $seen[$event['id']] = true;
+            $out[] = ['at' => Dates::toIso($event['at'])] + $event;
+        }
+
+        return $out;
     }
 
     /** Cheap call polled by the menu badge. */

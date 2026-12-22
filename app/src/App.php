@@ -10,6 +10,7 @@ use Belprise\Controller\Admin\CommentsController;
 use Belprise\Controller\Admin\DashboardController;
 use Belprise\Controller\Admin\DownloadPageController;
 use Belprise\Controller\Admin\LinksController;
+use Belprise\Controller\Admin\NotificationsController;
 use Belprise\Controller\Admin\ProjectsController;
 use Belprise\Controller\Admin\TeamController;
 use Belprise\Controller\Admin\TransfersController;
@@ -215,6 +216,9 @@ final class App
         $r->post('#^/api/admin/totp/disable$#', fn (Request $q) => $admin()->totpDisable($q));
         $r->post('#^/api/admin/totp/recovery-codes$#', fn (Request $q) => $admin()->totpRecoveryCodes($q));
         $r->patch('#^/api/admin/account$#', fn (Request $q) => $admin()->updateAccount($q));
+        $notifications = fn () => new NotificationsController($s);
+        $r->get('#^/api/admin/account/notifications$#', fn () => $notifications()->show());
+        $r->patch('#^/api/admin/account/notifications$#', fn (Request $q) => $notifications()->update($q));
 
         // Admin API: team (users, invitations) and organization
         $team = fn () => new TeamController($s, $s->clientKey($ip));

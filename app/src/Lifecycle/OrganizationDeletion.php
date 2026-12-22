@@ -135,7 +135,7 @@ final class OrganizationDeletion
     }
 
     /**
-     * @return array{users: int, clients: int, videos: int, collections: int}
+     * @return array{users: int, clients: int, videos: int, collections: int, transfers: int}
      */
     public function counts(int $organizationId): array
     {
@@ -151,22 +151,24 @@ final class OrganizationDeletion
             'clients' => $count('SELECT COUNT(*) FROM clients WHERE organization_id = ?'),
             'videos' => $count('SELECT COUNT(*) FROM videos v JOIN projects p ON p.id = v.project_id JOIN clients c ON c.id = p.client_id WHERE c.organization_id = ?'),
             'collections' => $count('SELECT COUNT(*) FROM collections WHERE organization_id = ?'),
+            'transfers' => $count('SELECT COUNT(*) FROM transfers WHERE organization_id = ?'),
         ];
     }
 
     /**
-     * @param array{users: int, clients: int, videos: int, collections: int} $counts
+     * @param array{users: int, clients: int, videos: int, collections: int, transfers?: int} $counts
      */
     public static function describe(array $counts): string
     {
-        return sprintf('%d utilisateur(s), %d client(s), %d vidéo(s), %d collection(s)', $counts['users'], $counts['clients'], $counts['videos'], $counts['collections']);
+        return sprintf('%d utilisateur(s), %d client(s), %d vidéo(s), %d collection(s)', $counts['users'], $counts['clients'], $counts['videos'], $counts['collections'])
+            . (($counts['transfers'] ?? 0) > 0 ? sprintf(', %d transfert(s)', $counts['transfers']) : '');
     }
 
     /**
      * Everything goes: database rows, then files.
      *
      * @param array<string, mixed> $organization
-     * @param array{users: int, clients: int, videos: int, collections: int} $counts
+     * @param array{users: int, clients: int, videos: int, collections: int, transfers?: int} $counts
      */
     private function erase(array $organization, array $counts): void
     {
@@ -187,14 +189,16 @@ final class OrganizationDeletion
         $clients = $ids('SELECT id FROM clients WHERE organization_id = ?');
         $videos = $ids('SELECT v.id FROM videos v JOIN projects p ON p.id = v.project_id JOIN clients c ON c.id = p.client_id WHERE c.organization_id = ?');
         $collections = $ids('SELECT id FROM collections WHERE organization_id = ?');
+        $transfers = $ids('SELECT id FROM transfers WHERE organization_id = ?');
         $uploads = $ids('SELECT u.id FROM uploads u JOIN videos v ON v.id = u.video_id JOIN projects p ON p.id = v.project_id JOIN clients c ON c.id = p.client_id WHERE c.organization_id = ?');
         $logos = array_merge(
             $files('SELECT logo FROM clients WHERE organization_id = ? AND logo IS NOT NULL'),
             $files('SELECT logo FROM collections WHERE organization_id = ? AND logo IS NOT NULL'),
             $files('SELECT logo FROM organizations WHERE id = ? AND logo IS NOT NULL'),
+            $files('SELECT logo FROM transfer_pages WHERE organization_id = ? AND logo IS NOT NULL'),
         );
 
-        Database::transaction($this->db, function () use ($id, $clients, $videos, $collections, $organization, $counts): void {
+        Database::transaction($this->db, function () use ($id, $clients, $videos, $collections, $transfers, $organization, $counts): void {
             $deleteLinks = function (string $type, array $targets): void {
                 foreach (array_chunk($targets, 500) as $chunk) {
                     $marks = implode(',', array_fill(0, count($chunk), '?'));
@@ -205,6 +209,7 @@ final class OrganizationDeletion
             $deleteLinks('client', $videos);
             $deleteLinks('view', $videos);
             $deleteLinks('collection', $collections);
+            $deleteLinks('transfer', $transfers);
             // Clients first (projects, videos, versions, revisions, uploads follow), then the organization (users, invitations, journal…).
             $this->db->prepare('DELETE FROM clients WHERE organization_id = ?')->execute([$id]);
             $this->db->prepare('DELETE FROM organizations WHERE id = ?')->execute([$id]);
@@ -222,6 +227,7 @@ final class OrganizationDeletion
         foreach ($uploads as $upload) {
             $this->storage->deleteFile(Storage::uploadPart($upload));
         }
+        $this->storage->deleteTree('transfers/' . $id); // transfers and their download page (3.1)
         $this->storage->deleteTree('inbox/' . $id); // import folder of versions before 2.1
 
         $this->notices->send(

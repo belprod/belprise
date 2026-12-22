@@ -89,7 +89,7 @@ final class DowngradeTest extends LifecycleTestCase
         $mail = $this->outbox->messages[0];
         self::assertSame(self::ADMIN_EMAIL, $mail->to);
         self::assertStringContainsString('à libérer avant le', $mail->subject);
-        foreach (['1 To', '5,0 Go', 'il faut libérer', 'Date de purge', 'Télécharger le master', 'd’abord les vidéos archivées'] as $part) {
+        foreach (['1 To', '5,0 Go', 'il faut libérer', 'Date de purge', 'Télécharger le master', 'd’abord les transferts', 'puis les vidéos archivées'] as $part) {
             self::assertStringContainsString($part, $mail->text);
         }
         self::assertStringNotContainsString('<img', $mail->text);

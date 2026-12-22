@@ -31,8 +31,9 @@
     videos: number;
     todo: number;
     unread: number;
+    transfers: number;
     storage: StorageUsage;
-    recent: { videos: RecentVideo[]; projects: RecentItem[]; clients: RecentItem[] };
+    recent: { videos: RecentVideo[]; projects: RecentItem[]; clients: RecentItem[]; transfers: RecentItem[] };
   }
 
   let data = $state<Dashboard | null>(null);
@@ -68,6 +69,9 @@
     <span class="tile__label">Révisions à faire</span><span class="tile__value">{data?.todo ?? '–'}</span>
     {#if data && data.unread > 0}<span class="tile__sub tile__sub--accent">{data.unread} non lue{data.unread > 1 ? 's' : ''}</span>{/if}
   </a>
+  <a class="tile" href="/admin/transfers" onclick={followLink}>
+    <span class="tile__label">Transferts actifs</span><span class="tile__value">{data?.transfers ?? '–'}</span>
+  </a>
   <a class="tile" href="/admin/settings" onclick={followLink}>
     <span class="tile__label">Stockage</span>
     <span class="tile__value">{data ? (storageShare === 0 && data.storage.used + data.storage.reserved > 0 ? '< 1 %' : `${storageShare} %`) : '–'}</span>
@@ -76,7 +80,7 @@
 </div>
 
 <h2 class="section-title">Dernière activité</h2>
-{#if data && data.recent.videos.length === 0}
+{#if data && data.recent.videos.length === 0 && data.recent.transfers.length === 0}
   <div class="empty">
     <p class="empty__title">Rien de neuf pour l’instant</p>
     <p class="empty__text">Les nouvelles versions, révisions et validations apparaîtront ici.</p>
@@ -101,7 +105,8 @@
         {/each}
       </ul>
     </section>
-    {#each [['Projets', 'projects', data?.recent.projects ?? []], ['Clients', 'clients', data?.recent.clients ?? []]] as const as [title, path, list] (path)}
+    {#each [['Projets', 'projects', data?.recent.projects ?? []], ['Clients', 'clients', data?.recent.clients ?? []], ['Transferts', 'transfers', data?.recent.transfers ?? []]] as const as [title, path, list] (path)}
+      {#if path !== 'transfers' || list.length > 0}
       <section class="panel" aria-labelledby="recent-{path}">
         <h3 class="panel__title" id="recent-{path}">{title}</h3>
         <ul class="feed">
@@ -119,6 +124,7 @@
           {/each}
         </ul>
       </section>
+      {/if}
     {/each}
   </div>
 {/if}

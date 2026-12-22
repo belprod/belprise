@@ -29,6 +29,12 @@ final class Notices
         return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
+    /** Address of an administration page, for the e-mails (null without app_url). */
+    public function adminUrl(string $path): ?string
+    {
+        return $this->appUrl === null ? null : rtrim($this->appUrl, '/') . '/admin' . $path;
+    }
+
     /**
      * Sends to each address; returns how many went.
      *

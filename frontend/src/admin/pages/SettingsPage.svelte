@@ -37,6 +37,34 @@
   const required = $derived(session.organization?.totpRequired === true);
   const usedShare = $derived(storage ? Math.min(100, storage.ratio * 100) : 0);
 
+  // E-mails about one's own transfers (§5.14)
+  const EMAILS = [
+    ['transfer_first_download', 'Premier téléchargement d’un de mes transferts'],
+    ['transfer_downloads', 'Chaque nouveau téléchargement (regroupés, une fois par heure au plus)'],
+    ['transfer_reminder_unused', 'Rappel 3 jours avant l’échéance, si le transfert n’a jamais été téléchargé'],
+    ['transfer_reminder_always', 'Rappel 3 jours avant l’échéance, dans tous les cas'],
+    ['transfer_expired', 'Transfert expiré et fichiers effacés'],
+  ] as const;
+  let emails = $state<Record<string, boolean> | null>(null);
+  let emailsError = $state('');
+  let emailsSaved = $state(false);
+  $effect(() => {
+    api<Record<string, boolean>>('GET', '/api/admin/account/notifications')
+      .then((loaded) => (emails = loaded))
+      .catch(() => {});
+  });
+  async function toggleEmail(type: string, enabled: boolean): Promise<void> {
+    emailsError = '';
+    emailsSaved = false;
+    try {
+      emails = await api<Record<string, boolean>>('PATCH', '/api/admin/account/notifications', { [type]: enabled });
+      emailsSaved = true;
+    } catch (e) {
+      emailsError = e instanceof ApiError ? e.message : 'Enregistrement impossible.';
+      emails = { ...emails };
+    }
+  }
+
   $effect(() => {
     api<{ storage: StorageUsage }>('GET', '/api/admin/dashboard').then((d) => (storage = d.storage)).catch(() => {});
   });
@@ -223,6 +251,24 @@
   </section>
   {/if}
 
+  <section class="panel" aria-labelledby="emails-title">
+    <h2 class="panel__title" id="emails-title">E-mails</h2>
+    <p class="panel__text">Ce que vous recevez à propos de vos propres transferts. Les e-mails mènent à la fiche du transfert, jamais à son lien.</p>
+    {#if emails}
+      <div class="emails">
+        {#each EMAILS as [type, label] (type)}
+          <label class="emails__item">
+            <input type="checkbox" checked={emails[type]} disabled={session.demo !== null && session.demo !== undefined}
+              onchange={(e) => toggleEmail(type, e.currentTarget.checked)} />
+            {label}
+          </label>
+        {/each}
+      </div>
+      <p class="saved" role="status">{emailsSaved ? 'Enregistré' : ''}</p>
+      {#if emailsError}<p class="form-error" role="alert">{emailsError}</p>{/if}
+    {/if}
+  </section>
+
   <section class="panel" aria-labelledby="storage-title">
     <h2 class="panel__title" id="storage-title">Stockage</h2>
     {#if storage}
@@ -238,7 +284,8 @@
       <p class="panel__text">
         {#if storage.quota !== null}{Math.round(usedShare)} % du quota de {session.organization?.name}, fixé par l’exploitant.{:else}Pas de limite fixée par l’exploitant : seul l’espace du serveur compte.{/if}
         {#if storage.reserved > 0}Dont {formatBytes(storage.reserved)} réservés par des envois en cours.{/if}
-        Masters, images, logos et envois en cours sont comptés.
+        {#if storage.transfers}Vidéos : {formatBytes(Math.max(0, storage.used - storage.transfers))} · transferts : {formatBytes(storage.transfers)}.{/if}
+        Masters, images, logos, transferts et envois en cours sont comptés.
       </p>
     {:else}
       <p class="loading">Calcul…</p>
@@ -247,6 +294,20 @@
 </div>
 
 <style>
+  .emails {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .emails__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--hit);
+    font-size: 14px;
+  }
+
   .meter__fill.meter__fill--warn {
     background: var(--status-changes);
   }

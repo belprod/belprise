@@ -50,7 +50,7 @@ final class Demo
         // The shared accounts: password, e-mail, two-factor authentication, role, removal.
         ['POST', '#^/api/admin/setup$#', self::OFF],
         ['POST', '#^/api/admin/password$#', self::ACCOUNT],
-        ['PATCH', '#^/api/admin/account$#', self::ACCOUNT],
+        ['PATCH', '#^/api/admin/account(/notifications)?$#', self::ACCOUNT],
         ['POST', '#^/api/admin/totp/#', self::ACCOUNT],
         ['PATCH', '#^/api/admin/users/[0-9]+$#', self::ACCOUNT],
         ['DELETE', '#^/api/admin/users/[0-9]+$#', self::ACCOUNT],

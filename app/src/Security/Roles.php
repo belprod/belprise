@@ -23,7 +23,7 @@ final class Roles
 
     /** Personal actions, open to every role whatever the method. */
     private const SELF_SERVICE = [
-        '#^/api/admin/(logout|password|account)$#',
+        '#^/api/admin/(logout|password|account|account/notifications)$#',
         '#^/api/admin/totp/(setup|enable|disable|recovery-codes)$#',
         // Opening a review marks its revisions read for everyone.
         '#^/api/admin/versions/[0-9]+/comments/read$#',

@@ -10,6 +10,7 @@ use Belprise\Repository\AuditLog;
 use Belprise\Repository\PlatformLog;
 use Belprise\Storage;
 use Belprise\Support\Dates;
+use Belprise\Transfer\TransferEraser;
 use DateTimeImmutable;
 use DateTimeZone;
 use PDO;
@@ -95,7 +96,7 @@ final class Downgrade
             . ' à ' . $usage['quotaLabel'] . ".\n\n"
             . 'Vous utilisez ' . Quota::gigabytes($usage['used'] + $usage['reserved']) . ' : il faut libérer ' . Quota::gigabytes($excess) . ".\n\n"
             . 'Date de purge : le ' . $day . ". D’ici là, les nouveaux envois sont bloqués ; vous pouvez toujours consulter, télécharger et supprimer vos vidéos.\n"
-            . "Si le stockage dépasse encore le quota à cette date, belprise supprimera des vidéos entières jusqu’à repasser sous le quota : d’abord les vidéos archivées, puis les autres, en commençant par celles dont la dernière activité est la plus ancienne.\n\n"
+            . "Si le stockage dépasse encore le quota à cette date, belprise supprimera des transferts puis des vidéos entières jusqu’à repasser sous le quota : d’abord les transferts, du plus ancien au plus récent, puis les vidéos archivées, puis les autres, en commençant par celles dont la dernière activité est la plus ancienne.\n\n"
             . "Pour récupérer vos masters : dans l’administration, ouvrez chaque vidéo ; chaque version a un bouton « Télécharger le master ».\n"
             . 'Pour libérer de l’espace : archivez les vidéos terminées (seule la version validée est gardée) ou supprimez celles dont vous n’avez plus besoin.',
         );
@@ -139,7 +140,7 @@ final class Downgrade
                 $plan = $this->plan($id);
                 $report[] = ['organization' => $name, 'event' => 'Purge', 'details' => self::describe($plan)];
                 if (!$dryRun) {
-                    $this->execute($organization, $plan);
+                    $this->execute($organization, $plan, $now);
                 }
                 continue;
             }
@@ -159,8 +160,8 @@ final class Downgrade
                     'Belprise : rappel, ' . Quota::gigabytes($excess) . ' à libérer avant le ' . $day,
                     'Rappel : le quota de « ' . $name . ' » est de ' . $usage['quotaLabel'] . ",\n"
                     . 'et vous utilisez ' . Quota::gigabytes($usage['used'] + $usage['reserved']) . ".\n\n"
-                    . 'Le ' . $day . ($step === 1 ? ', demain,' : '') . ', belprise supprimera des vidéos entières jusqu’à libérer ' . Quota::gigabytes($excess)
-                    . " : d’abord les vidéos archivées, puis les autres, de la dernière activité la plus ancienne à la plus récente.\n\n"
+                    . 'Le ' . $day . ($step === 1 ? ', demain,' : '') . ', belprise supprimera des transferts puis des vidéos entières jusqu’à libérer ' . Quota::gigabytes($excess)
+                    . " : d’abord les transferts, puis les vidéos archivées, puis les autres, de la dernière activité la plus ancienne à la plus récente.\n\n"
                     . "Pour garder une vidéo : téléchargez son master (bouton « Télécharger le master » de chaque version), archivez ou supprimez d’autres vidéos, ou demandez un quota plus grand à l’exploitant.",
                 );
             }
@@ -170,10 +171,10 @@ final class Downgrade
     }
 
     /**
-     * What the purge would delete now: whole videos, in order, until the
-     * storage fits — never more.
+     * What the purge would delete now: transfers first, oldest first (3.1),
+     * then whole videos, in order, until the storage fits — never more.
      *
-     * @return array{excess: int, freed: int, fits: bool, videos: list<array{id: int, number: int, title: string, client_id: int, archived: bool, last_activity: string, bytes: int}>}
+     * @return array{excess: int, freed: int, fits: bool, transfers: list<array{id: int, title: string, state: string, bytes: int}>, videos: list<array{id: int, number: int, title: string, client_id: int, archived: bool, last_activity: string, bytes: int}>}
      */
     public function plan(int $organizationId): array
     {
@@ -192,7 +193,23 @@ final class Downgrade
         $stmt->execute([$organizationId]);
         $eraser = new VideoEraser($this->db, $this->storage);
         $videos = [];
+        $transfers = [];
         $freed = 0;
+        $pending = $this->db->prepare(
+            "SELECT id, title, state FROM transfers WHERE organization_id = ? AND state IN ('uploading', 'active') ORDER BY created_at, id"
+        );
+        $pending->execute([$organizationId]);
+        foreach ($pending->fetchAll() as $row) {
+            if ($freed >= $excess) {
+                break;
+            }
+            $bytes = $this->storage->treeSize(Storage::transferDir($organizationId, (int) $row['id']));
+            if ($bytes === 0) {
+                continue;
+            }
+            $freed += $bytes;
+            $transfers[] = ['id' => (int) $row['id'], 'title' => (string) $row['title'], 'state' => (string) $row['state'], 'bytes' => $bytes];
+        }
         foreach ($stmt->fetchAll() as $row) {
             if ($freed >= $excess) {
                 break;
@@ -213,16 +230,23 @@ final class Downgrade
             ];
         }
 
-        return ['excess' => max(0, $excess), 'freed' => $freed, 'fits' => $freed >= $excess, 'videos' => $videos];
+        return ['excess' => max(0, $excess), 'freed' => $freed, 'fits' => $freed >= $excess, 'transfers' => $transfers, 'videos' => $videos];
     }
 
     /**
      * @param array<string, mixed> $organization
-     * @param array{excess: int, freed: int, fits: bool, videos: list<array<string, mixed>>} $plan
+     * @param array{excess: int, freed: int, fits: bool, transfers: list<array<string, mixed>>, videos: list<array<string, mixed>>} $plan
      */
-    private function execute(array $organization, array $plan): void
+    private function execute(array $organization, array $plan, DateTimeImmutable $now): void
     {
         $id = (int) $organization['id'];
+        $transferEraser = new TransferEraser($this->db, $this->storage);
+        foreach ($plan['transfers'] as $transfer) {
+            $row = ['id' => $transfer['id'], 'organization_id' => $id];
+            $transfer['state'] === 'active'
+                ? $transferEraser->erase($row, 'deleted', $this->utc($now))
+                : $transferEraser->remove($row);
+        }
         $eraser = new VideoEraser($this->db, $this->storage);
         foreach ($plan['videos'] as $video) {
             $eraser->erase($video['id'], $video['client_id'], $video['number']);
@@ -233,29 +257,35 @@ final class Downgrade
             static fn (array $v) => '- N° ' . $v['number'] . ' ' . $v['title'] . ($v['archived'] ? ' (archivée)' : '') . ' — ' . Quota::gigabytes($v['bytes']),
             $plan['videos'],
         ));
-        $summary = count($plan['videos']) . ' vidéo' . (count($plan['videos']) > 1 ? 's' : '') . ' supprimée' . (count($plan['videos']) > 1 ? 's' : '')
+        $transferList = implode("\n", array_map(
+            static fn (array $t) => '- Transfert « ' . $t['title'] . ' » — ' . Quota::gigabytes($t['bytes']),
+            $plan['transfers'],
+        ));
+        $list = $transferList . ($transferList !== '' && $list !== '' ? "\n" : '') . $list;
+        $summary = ($plan['transfers'] === [] ? '' : count($plan['transfers']) . ' transfert' . (count($plan['transfers']) > 1 ? 's' : '') . ' et ')
+            . count($plan['videos']) . ' vidéo' . (count($plan['videos']) > 1 ? 's' : '') . ' supprimée' . (count($plan['videos']) > 1 ? 's' : '')
             . ', ' . Quota::gigabytes($plan['freed']) . ' libérés';
-        (new AuditLog($this->db))->add($id, self::ACTOR, 'Purge effectuée', $summary . ' : ' . implode(', ', array_map(
-            static fn (array $v) => 'N° ' . $v['number'] . ' ' . $v['title'],
-            $plan['videos'],
-        )));
+        (new AuditLog($this->db))->add($id, self::ACTOR, 'Purge effectuée', $summary . ' : ' . implode(', ', [
+            ...array_map(static fn (array $t) => 'transfert « ' . $t['title'] . ' »', $plan['transfers']),
+            ...array_map(static fn (array $v) => 'N° ' . $v['number'] . ' ' . $v['title'], $plan['videos']),
+        ]));
         $this->platformLog($organization, self::ACTOR, 'Purge effectuée', $summary);
         $this->notices->send(
             $this->notices->adminEmails($id),
             'Belprise : purge effectuée, ' . $summary,
             'Le stockage de « ' . $organization['name'] . ' » dépassait encore son quota (' . $usage['quotaLabel']
             . ") à la date annoncée.\n\n"
-            . "Vidéos supprimées définitivement (masters, images, révisions et liens) :\n" . $list . "\n\n"
+            . "Supprimés définitivement (fichiers des transferts ; masters, images, révisions et liens des vidéos) :\n" . $list . "\n\n"
             . 'Stockage utilisé maintenant : ' . Quota::gigabytes($usage['used'] + $usage['reserved']) . '. Les envois sont de nouveau possibles dans la limite du quota.',
         );
     }
 
     /**
-     * @param array{excess: int, freed: int, fits: bool, videos: list<array<string, mixed>>} $plan
+     * @param array{excess: int, freed: int, fits: bool, transfers?: list<array<string, mixed>>, videos: list<array<string, mixed>>} $plan
      */
     public static function describe(array $plan): string
     {
-        return count($plan['videos']) . ' vidéo(s), ' . Quota::gigabytes($plan['freed']) . ' libérés pour ' . Quota::gigabytes($plan['excess']) . ' à libérer : '
+        return (($plan['transfers'] ?? []) === [] ? '' : count($plan['transfers']) . ' transfert(s), ') . count($plan['videos']) . ' vidéo(s), ' . Quota::gigabytes($plan['freed']) . ' libérés pour ' . Quota::gigabytes($plan['excess']) . ' à libérer : '
             . implode(', ', array_map(static fn (array $v) => 'n° ' . $v['number'] . ($v['archived'] ? ' (archivée)' : ''), $plan['videos']));
     }
 
