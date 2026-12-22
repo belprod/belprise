@@ -2,6 +2,16 @@
 
 Les nouveautés de chaque version de belprise. Les numéros suivent [SemVer](https://semver.org/lang/fr/) : un changement du premier chiffre demande une réinstallation ou une opération manuelle, décrite ici.
 
+## 3.2.0 — en préparation
+
+- **Avis par e-mail des révisions** : l'administrateur et les éditeurs apprennent par e-mail ce que leurs clients ont écrit, répondu ou validé. Un seul e-mail groupé une heure après la première révision, ou un récapitulatif chaque matin à 8 h, ou rien : chacun choisit dans « Mon compte ». Les lecteurs et ce que fait l'équipe ne déclenchent rien ; la démo n'envoie rien.
+- **Marqueurs pour Premiere Pro** : à côté de l'EDL pour DaVinci Resolve, « Premiere (XML) » exporte les révisions (toutes ou « à faire ») en marqueurs, au bon timecode, avec l'auteur et le statut. Dans Premiere : Fichier → Importer, puis cocher Marqueurs → « Copier-coller inclut les marqueurs de séquence », copier le plan noir « belprise — révisions » et le coller au début de votre séquence.
+- **Qualité automatique** : le lecteur passe du 720p au master quand la connexion et l'écran le permettent (écran haute densité ou plein écran), et revient au 720p si la lecture se bloque. Rien de plus n'est encodé. Dans l'administration, « Qualité : Auto / 720p / Originale » remplace la case « Qualité originale ».
+- **Timecode du 720p** : la version de lecture était décalée de 1 à 2 images par rapport au master (retard du son AAC dans le navigateur, images B avec FFmpeg). Les nouvelles versions de lecture sont justes ; pour corriger une version déjà en ligne, régénérez sa version de lecture.
+- **Téléphone** : le menu de l'administration se replie derrière un bouton « Menu » ; les tableaux tiennent dans l'écran (colonnes secondaires masquées, révisions et équipe présentées en cartes) ; les commandes du lecteur tiennent sur une ligne ; cibles tactiles agrandies.
+- **Lecteurs** (rôle) : les fiches s'affichent en lecture seule ; une section réservée à l'administrateur affiche « Page introuvable ».
+- **Installation** : rien à faire, la base se met à jour toute seule. Les avis partent avec la tâche planifiée habituelle.
+
 ## 3.1.0 — 22 décembre 2026
 
 **Transferts de fichiers** : envoyez des fichiers de toute sorte, ou un dossier entier, dans un lien qui expire tout seul au bout de 30 jours.

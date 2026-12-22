@@ -1,7 +1,7 @@
 # belprise — Cahier des charges
 
 > Logiciel de revue vidéo créé par **belprod**, à code source disponible, que chacun installe sur son serveur.
-> Version 3.2 du cahier des charges — 22 décembre 2026 — statut : **en attente de validation**
+> Version 3.2 du cahier des charges — 22 décembre 2026 — statut : **réalisée** (belprise 3.2.0, en attente de publication)
 > 3.2 (produit 3.2) : **avis par e-mail des révisions** des clients, groupés une heure après ou une fois par jour (§5.14) ; **export des marqueurs pour Premiere Pro** en XML (§5.6) ; **menu repliable sur téléphone** dans l'administration (§5.7). Plan : [PLAN_3_2.md](PLAN_3_2.md).
 > 3.1 (produit 3.1) : **transferts de fichiers** (§5.18) : envoi de fichiers lourds par un lien qui expire au bout de 30 jours (« Repartir sur 30 jours » possible), page de téléchargement personnalisée par organisation (couleur, image ou vidéo de fond, liens), page « Ce lien a expiré », e-mails au choix de chacun. Plan : [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md).
 > 3.0 (produit 3.0) : belprise devient un **logiciel auto-hébergé, publié sur GitHub** sous licence PolyForm Shield (§5.17) ; la bêta et les forfaits nommés disparaissent (quota libre par organisation, §5.12) ; **un seul administrateur par organisation** (§2.2) ; **« Mot de passe oublié ? »** en libre-service et codes de secours de la double authentification (§5.10) ; **encodage des versions de lecture dans le navigateur ou sur le serveur** (FFmpeg facultatif, §5.7 bis) ; assistant d'installation et image Docker (§7.2) ; site vitrine du projet (§5.15) ; démo publique remise à zéro toutes les 6 h (§5.16). Nouveau départ : pas de reprise des données 2.x. Plan : [PLAN_V3.md](PLAN_V3.md).

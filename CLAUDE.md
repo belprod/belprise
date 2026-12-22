@@ -6,7 +6,7 @@ Logiciel de revue vidéo de belprod (façon frame.io / Vimeo), **à code source 
 **Source de vérité : [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md)** (version 3.2). Les points marqués « [À décider] » prennent la proposition indiquée tant qu'ils ne sont pas tranchés. En cas de doute ou de contradiction, le cahier des charges l'emporte ; s'il est muet, demander avant d'inventer.
 
 ## Méthode de travail
-- On avance **phase par phase** : V1 et V2 sont livrées (plans dans `interne/`, hors dépôt public), la V3 aussi ([PLAN_V3.md](PLAN_V3.md)) ; 3.1 (transferts de fichiers, [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md)) aussi ; **3.2 (avis des révisions, marqueurs Premiere, menu sur téléphone) dans [PLAN_3_2.md](PLAN_3_2.md)**. À la fin de chaque phase :
+- On avance **phase par phase** : V1 et V2 sont livrées (plans dans `interne/`, hors dépôt public), la V3 aussi ([PLAN_V3.md](PLAN_V3.md)) ; 3.1 (transferts de fichiers, [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md)) aussi ; 3.2 (avis des révisions, marqueurs Premiere, menu sur téléphone, qualité automatique, [PLAN_3_2.md](PLAN_3_2.md)) aussi, en attente de publication. À la fin de chaque phase :
   - lancer les tests ;
   - faire une démonstration rapide de ce qui marche ;
   - faire un commit Git local ;

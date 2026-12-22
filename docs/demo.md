@@ -8,7 +8,7 @@
 - `/superadmin` fermé ;
 - **remise à zéro toutes les 6 heures** (0 h, 6 h, 12 h, 18 h, heure de Paris) par la tâche planifiée : la base et les fichiers reviennent à l'instantané, et les dates sont avancées pour que la démo paraisse toujours récente. Un bandeau indique le temps restant.
 
-Tout le reste fonctionne : réviser, répondre, valider, changer des statuts, créer des clients, projets, vidéos et collections, gérer les liens, exporter l'EDL, ouvrir le transfert d'exemple (télécharger ses fichiers ou le ZIP, repartir sur 30 jours, nouveau lien) et changer les couleurs et les liens de la page de téléchargement.
+Tout le reste fonctionne : réviser, répondre, valider, changer des statuts, créer des clients, projets, vidéos et collections, gérer les liens, exporter les marqueurs (EDL pour Resolve, XML pour Premiere), ouvrir le transfert d'exemple (télécharger ses fichiers ou le ZIP, repartir sur 30 jours, nouveau lien) et changer les couleurs et les liens de la page de téléchargement.
 
 Les vidéos sont des extraits des films libres de la Blender Foundation (Big Buck Bunny, Sintel, Tears of Steel), sous licence CC BY 3.0. Le crédit est affiché sur l'écran de connexion et dans le bandeau. Clients, personnes et textes du jeu de démonstration sont fictifs.
 
