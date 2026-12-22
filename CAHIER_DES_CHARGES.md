@@ -1,8 +1,9 @@
 # belprise — Cahier des charges
 
 > Logiciel de revue vidéo créé par **belprod**, à code source disponible, que chacun installe sur son serveur.
-> Version 3.2 du cahier des charges — 22 décembre 2026 — statut : **réalisée** (belprise 3.2.0, publiée le 22 décembre 2026)
-> 3.2 (produit 3.2) : **avis par e-mail des révisions** des clients, groupés une heure après ou une fois par jour (§5.14) ; **export des marqueurs pour Premiere Pro** en XML (§5.6) ; **menu repliable sur téléphone** dans l'administration (§5.7). Plan : [PLAN_3_2.md](PLAN_3_2.md).
+> Version 3.3 du cahier des charges — 23 décembre 2026 — statut : **en cours** (belprise 3.3.0)
+> 3.3 (produit 3.3) : **parcours de l'administration simplifié** (client → projet → vidéo → version, vues vignettes, actions groupées, §5.7) ; **clôture des révisions** d'une vidéo (§5.5) ; page vidéo du client qui **tient dans l'écran** (§5.1) ; bibliothèque groupée par projet (§5.3) ; **encodage choisi par chaque utilisateur** quand le serveur le permet (§5.7 bis) ; frein sur les mauvaises clés de lien (§6). Plan : [PLAN_3_3.md](PLAN_3_3.md).
+> 3.2 (produit 3.2.0, publiée le 22 décembre 2026) : **avis par e-mail des révisions** des clients, groupés une heure après ou une fois par jour (§5.14) ; **export des marqueurs pour Premiere Pro** en XML (§5.6) ; **menu repliable sur téléphone** dans l'administration (§5.7). Plan : [PLAN_3_2.md](PLAN_3_2.md).
 > 3.1 (produit 3.1) : **transferts de fichiers** (§5.18) : envoi de fichiers lourds par un lien qui expire au bout de 30 jours (« Repartir sur 30 jours » possible), page de téléchargement personnalisée par organisation (couleur, image ou vidéo de fond, liens), page « Ce lien a expiré », e-mails au choix de chacun. Plan : [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md).
 > 3.0 (produit 3.0) : belprise devient un **logiciel auto-hébergé, publié sur GitHub** sous licence PolyForm Shield (§5.17) ; la bêta et les forfaits nommés disparaissent (quota libre par organisation, §5.12) ; **un seul administrateur par organisation** (§2.2) ; **« Mot de passe oublié ? »** en libre-service et codes de secours de la double authentification (§5.10) ; **encodage des versions de lecture dans le navigateur ou sur le serveur** (FFmpeg facultatif, §5.7 bis) ; assistant d'installation et image Docker (§7.2) ; site vitrine du projet (§5.15) ; démo publique remise à zéro toutes les 6 h (§5.16). Nouveau départ : pas de reprise des données 2.x. Plan : [PLAN_V3.md](PLAN_V3.md).
 > 2.3 (produit 2.1.1) : **une seule version de lecture, 720p à 3 Mbit/s**, toujours encodée dans le navigateur (essai d'encodage sur le serveur o2switch : limité à un processeur par compte, abandonné) ; import présenté en deux étapes, « Envoi » puis « Optimisation », avec une seule barre de progression (§5.7 bis).
@@ -199,7 +200,7 @@ L'application doit avoir son propre hôte, distinct de tout site indexable : ell
 - Recherche dans ses vidéos.
 - Projets classés du plus récent au plus ancien. Chaque projet présente une grille de cartes vidéo : miniature, durée, n°, titre, version courante, statut, date.
 - Un clic sur une carte ouvre la page de revue (5.1).
-- **Bibliothèque** : les vidéos **archivées** restent visibles dans l'espace client, dans une section à part. Elles n'offrent que la **lecture** de la version conservée (§5.13), sans révision ni historique, et son **téléchargement si la vidéo l'autorise** (le réglage « téléchargement autorisé » de la vidéo s'applique tel quel).
+- **Bibliothèque** : les vidéos **archivées** restent visibles dans l'espace client, dans une section à part, **groupées par projet** comme les vidéos actives (3.3). Elles n'offrent que la **lecture** de la version conservée (§5.13), sans révision ni historique, et son **téléchargement si la vidéo l'autorise** (le réglage « téléchargement autorisé » de la vidéo s'applique tel quel).
 
 ### 5.4 Versions et statuts
 
@@ -221,6 +222,7 @@ L'application doit avoir son propre hôte, distinct de tout site indexable : ell
 - **Refusé** : la modification demandée n'est techniquement pas possible. Refuser **exige une explication**, publiée en réponse à la révision dans la même action. **[À décider — Q1]** (proposé et réalisé : obligatoire).
 - **Seuls les Éditeurs et Administrateurs** changent ce statut. Le client le voit.
 - Une révision refusée peut être remise « À faire ».
+- **Clôture des révisions (3.3)** : un Éditeur ou un Administrateur peut **clore les révisions** d'une vidéo (« Clore les révisions »), et les rouvrir à tout moment. Une vidéo close reste dans l'espace client, mais sa page n'offre plus que la lecture (et le téléchargement si la vidéo l'autorise), avec la mention « Les révisions de cette vidéo sont closes » : ni outils de révision, ni anciennes révisions, ni validation. Le serveur refuse toute révision, réponse ou validation d'un client sur une vidéo close. L'équipe garde tout, dans l'administration. Aucune clôture automatique (une version validée ne clôt rien).
 
 ### 5.6 Export EDL
 
@@ -238,13 +240,16 @@ L'application doit avoir son propre hôte, distinct de tout site indexable : ell
 **Tableau de bord** (page d'accueil)
 - Compteurs : **clients**, **projets** et **vidéos** (hors archives) ; stockage utilisé / quota ; révisions à faire.
 - **Accès rapide aux derniers clients, projets et vidéos ayant reçu une activité** : nouvelle version, nouvelle révision ou réponse, validation, changement de statut. Chaque ligne dit ce qui s'est passé (« V3 importée », « 2 révisions de Claire ») et mène à la bonne page.
-- Les révisions non lues restent accessibles dans la page **Révisions** (ancienne liste « Retours à traiter », avec ses filtres), avec un badge du nombre de non-lues dans le menu.
+- Les révisions restent accessibles dans la page **Révisions** (ancienne liste « Retours à traiter », avec ses filtres), qui s'ouvre sur les révisions **« À faire »** (3.3), avec un badge du nombre de non-lues dans le menu.
 
 **Recherche et filtres** (vidéos et révisions) : texte libre (titre, n°, client, projet, tag) ; filtres client, projet, tag, statut, plage de dates.
 
 **Listes de choix filtrables** : toute liste de choix d'un client, d'un projet, d'une vidéo, d'un tag ou d'un fichier se filtre en tapant (accents et casse ignorés, plusieurs mots possibles, groupement par client, pilotage au clavier).
 
+**Listes (3.3)** : clients, projets et vidéos s'affichent **en liste ou en vignettes** (choix retenu dans le navigateur ; les vidéos d'un projet aussi). **Actions groupées** : cases à cocher, puis « Archiver » ou « Désarchiver » ; pour les vidéos, un récapitulatif avant de confirmer (§5.13). Les pages évitent l'empilement de cartes et de boutons : icônes, éléments côte à côte, chemin visible client → projet → vidéo → version.
+
 **Clients** — création, modification, archivage, suppression (confirmation renforcée)
+- Logos affichés en grand dans la liste, sur fond blanc ou sombre (`#18181B`) selon leur contraste, calculé dans le navigateur à partir des pixels (transparence comprise).
 - Nom, logo (SVG/PNG/WebP), couleur de fond, de texte, d'accent, texte d'accueil.
 - Avertissement si le contraste texte/fond est insuffisant (WCAG AA).
 - Lien Espace client : copier, mot de passe, expiration, désactiver, régénérer.
@@ -277,7 +282,7 @@ Un import est **refusé** s'il ferait dépasser le quota de l'organisation (§5.
 ### 5.7 bis Versions de lecture (proxy) et HLS
 
 - La revue ne lit plus le master : chaque version a une **version de lecture**, **720p à 3 Mbit/s** (H.264 ; à la hauteur du master s'il est plus petit ; même cadence et mêmes images que le master, donc même timecode à l'image près ; son AAC repris du master quand c'est possible).
-- **Deux modes d'encodage**, choisis par le super-administrateur pour toute l'installation (§5.11) :
+- **Deux modes d'encodage**. Le super-administrateur **autorise** ou non l'encodage sur le serveur pour toute l'installation (§5.11) ; quand il l'autorise, **chaque Administrateur et Éditeur choisit** son mode par un sélecteur au-dessus de « Se déconnecter », **« Navigateur » par défaut** (3.3) :
   - **dans le navigateur** (par défaut) : WebCodecs, juste après l'envoi du master, sans aucun calcul sur le serveur. L'admin voit une seule barre de progression et deux étapes, « Envoi » puis « Optimisation » avec « Laissez cette page ouverte jusqu'à la fin » ;
   - **sur le serveur**, proposé seulement si **FFmpeg** est présent (inclus dans l'image Docker) : après l'envoi, la version entre dans une **file d'attente** traitée par la tâche planifiée (§7.1), une vidéo à la fois, en priorité basse, avec un nombre de fils réglable (1 par défaut ; un hébergement mutualisé coupe souvent au-delà d'un processeur). L'admin voit « Envoi » puis « Optimisation sur le serveur — vous pouvez fermer cette page », et l'avancement dans la liste des versions. Un encodage interrompu recommence au passage suivant (3 essais, puis « Optimisation impossible » avec la raison et un bouton « Réessayer »). Le réglage affiche la vitesse mesurée au dernier encodage, ou par la commande `php app/bin/encode-test.php` sur le serveur (par exemple environ 21 min par heure de vidéo sur o2switch, avec un seul fil). La tâche planifiée passe alors toutes les minutes, pour que l'encodage démarre moins d'une minute après l'envoi.
 - Dans les deux modes, les fichiers techniques (HLS) n'apparaissent jamais. Un bouton « Générer la version de lecture » relance l'encodage après coup (versions anciennes, onglet fermé trop tôt, changement de mode).
@@ -337,7 +342,7 @@ Usage : réunir des vidéos existantes de l'organisation pour un prospect (par e
 
 - **Compte distinct**, créé par l'assistant d'installation (§7.2), ou en ligne de commande, rattaché à aucune organisation. Double authentification obligatoire.
 - **Voit** : la liste des organisations, leur quota, leur stockage utilisé, leur nombre d'utilisateurs, leurs dates de création et de dernière activité ; l'espace libre du disque ; la version installée et l'**avis de nouvelle version** (§6).
-- **Peut** : créer une organisation et inviter son administrateur ; **changer le quota** (un nombre de Go, ou sans limite) ; un quota abaissé sous l'espace utilisé déclenche le **déclassement** (§5.12) ; **demander la suppression** d'une organisation, exécutée seulement **30 jours plus tard** (§5.10), et l'annuler pendant ce délai ; **réinitialiser l'accès** d'un administrateur (§5.10) ; régler l'**encodage des versions de lecture** (navigateur ou serveur, nombre de fils, vitesse mesurée, §5.7 bis).
+- **Peut** : créer une organisation et inviter son administrateur ; **changer le quota** (un nombre de Go, ou sans limite) ; un quota abaissé sous l'espace utilisé déclenche le **déclassement** (§5.12) ; **demander la suppression** d'une organisation, exécutée seulement **30 jours plus tard** (§5.10), et l'annuler pendant ce délai ; **réinitialiser l'accès** d'un administrateur (§5.10) ; régler l'**encodage des versions de lecture** (autoriser l'encodage sur le serveur, nombre de fils, vitesse mesurée, §5.7 bis).
 - **Ne peut pas** : voir, modifier ou supprimer clients, projets, vidéos, révisions, liens ou collections ; se connecter à la place d'un utilisateur ; **supprimer une organisation immédiatement**.
 - Côté serveur, **aucune route de contenu n'accepte une session de super-administrateur**. En cas de vol de ses accès, rien ne peut être exploré, et rien ne peut être détruit sans un préavis de 30 jours, annoncé par e-mail aux organisations concernées.
 - Chaque action du super-administrateur est **journalisée** et visible par l'organisation concernée.
@@ -484,6 +489,7 @@ Usage : envoyer des fichiers lourds (rushes, exports, sous-titres, visuels) à u
 
 **Cloisonnement des organisations**
 - Toute requête de l'administration est limitée à l'organisation de l'utilisateur connecté et aux droits de son rôle.
+- **Frein sur les mauvaises clés (3.3)** : au-delà de 20 adresses de lien inconnues en 10 minutes, une même adresse IP (gardée sous forme d'empreinte, jamais en clair) reçoit la 404 neutre sur toutes les adresses de lien pendant 15 minutes, même valides : rien ne distingue une clé juste d'une clé fausse. Les clés gardent leur longueur (10 lettres parmi 24, environ 46 bits).
 - Un identifiant d'une autre organisation donne la **même 404 neutre** qu'un identifiant inexistant.
 - Les médias sont rangés par organisation ; une URL signée ne vaut que pour son fichier.
 - Les routes de contenu refusent les sessions du super-administrateur.
@@ -647,7 +653,7 @@ Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'af
 
 ---
 
-## 9. Hors périmètre (jusqu'à la 3.2)
+## 9. Hors périmètre (jusqu'à la 3.3)
 
 - Filigrane ; plusieurs qualités de lecture encodées (une seule, 720p à 3 Mbit/s ; le lecteur choisit entre elle et le master, §5.7 bis).
 - Masters `.mkv` / VP9.
@@ -721,6 +727,14 @@ Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'af
 36. L'export Premiere (XML) d'une version s'importe dans Premiere Pro avec les marqueurs placés au bon timecode, texte compris (essai réel, en 25 et 23,976 i/s) ; le fichier généré correspond au fichier de référence (tests).
 37. Sur un téléphone, l'administration montre son contenu dès le haut de l'écran ; le menu s'ouvre et se ferme au doigt et au clavier.
 
+### 10.6 Critères 3.3
+
+38. Une vidéo dont les révisions sont closes s'ouvre côté client sans outil de révision ni ancienne révision ; le serveur refuse révision, réponse et validation (tests) ; rouvrir rend tout comme avant.
+39. Sur ordinateur, la page vidéo d'un lien Client tient dans l'écran sans défilement ; « Couverture… » se parcourt sans attente sur une vidéo d'une heure.
+40. Clients, projets et vidéos s'affichent en liste ou en vignettes et s'archivent par lot ; la fiche d'une vidéo se rejoint en deux clics depuis la liste des clients.
+41. Après 20 mauvaises clés en 10 minutes, une adresse IP reçoit la 404 neutre même pour une clé juste, pendant 15 minutes (tests avec horloge simulée).
+42. Un Éditeur choisit l'encodage sur le serveur seulement si le super-administrateur l'a autorisé ; sinon, et par défaut, l'encodage se fait dans son navigateur.
+
 ---
 
 ## 11. Points ouverts
@@ -747,7 +761,7 @@ Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'af
 | Q15 | Purge : ordre des vidéos archivées ? | **Décidé** : archivées en premier |
 | Q16 | Domaines ? | **Révisé (3.0)** : `belprise.fr` (vitrine du projet), `demo.belprise.fr` (démo), `app.belprise.fr` (installation de belprod) |
 
-Les décisions des transferts (Q-T1 à Q-T16, 3.1) sont dans [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md) ; celles de la 3.2 (Q-V4-1 à Q-V4-6, Q-32-1 à Q-32-4) dans [PLAN_3_2.md](PLAN_3_2.md).
+Les décisions des transferts (Q-T1 à Q-T16, 3.1) sont dans [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md) ; celles de la 3.2 (Q-V4-1 à Q-V4-6, Q-32-1 à Q-32-4) dans [PLAN_3_2.md](PLAN_3_2.md) ; celles de la 3.3 (Q-33-1 à Q-33-7) dans [PLAN_3_3.md](PLAN_3_3.md).
 
 Les décisions de la V3 (D1 à D14 : licence, GitHub, nom interne, double authentification, mot de passe oublié, encodage, formats, avis de version, langue, quota, nouveau départ, démo, organisations, réglage de l'encodage) sont détaillées dans [PLAN_V3.md](PLAN_V3.md).
 
