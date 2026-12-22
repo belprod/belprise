@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE xmeml>
+<xmeml version="4">
+	<sequence id="sequence-1">
+		<name>1044 Teaser V2</name>
+		<duration>720</duration>
+		<rate>
+			<timebase>24</timebase>
+			<ntsc>TRUE</ntsc>
+		</rate>
+		<timecode>
+			<rate>
+				<timebase>24</timebase>
+				<ntsc>TRUE</ntsc>
+			</rate>
+			<string>00:00:00:00</string>
+			<frame>0</frame>
+			<displayformat>NDF</displayformat>
+		</timecode>
+		<media>
+			<video>
+				<format>
+					<samplecharacteristics>
+						<rate>
+							<timebase>24</timebase>
+							<ntsc>TRUE</ntsc>
+						</rate>
+						<width>3840</width>
+						<height>2160</height>
+						<pixelaspectratio>square</pixelaspectratio>
+					</samplecharacteristics>
+				</format>
+				<track/>
+			</video>
+			<audio>
+				<track/>
+			</audio>
+		</media>
+		<marker>
+			<name>[Refusé] Inès : Titre trop long</name>
+			<comment>[Refusé] Inès : Titre trop long</comment>
+			<in>48</in>
+			<out>-1</out>
+		</marker>
+	</sequence>
+</xmeml>

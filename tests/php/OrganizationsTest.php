@@ -97,7 +97,7 @@ final class OrganizationsTest extends AppTestCase
             ['GET', "/api/admin/versions/{$a['version']}/download"],
             ['POST', "/api/admin/versions/{$a['version']}/encode"],
             ['GET', "/api/admin/versions/{$a['version']}/comments"], ['POST', "/api/admin/versions/{$a['version']}/comments"],
-            ['POST', "/api/admin/versions/{$a['version']}/comments/read"], ['GET', "/api/admin/versions/{$a['version']}/edl"],
+            ['POST', "/api/admin/versions/{$a['version']}/comments/read"], ['GET', "/api/admin/versions/{$a['version']}/edl"], ['GET', "/api/admin/versions/{$a['version']}/premiere"],
             ['PATCH', "/api/admin/comments/{$a['comment']}"], ['DELETE', "/api/admin/comments/{$a['comment']}"],
             ['GET', "/api/admin/uploads/{$a['upload']}"], ['PUT', "/api/admin/uploads/{$a['upload']}?offset=0"],
             ['POST', "/api/admin/uploads/{$a['upload']}/complete"], ['DELETE', "/api/admin/uploads/{$a['upload']}"],

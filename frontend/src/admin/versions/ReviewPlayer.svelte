@@ -83,10 +83,15 @@
       <span class="status status--{selected.status}">{VERSION_STATUS[selected.status]}</span>
       <span>V{selected.number}{selected.isPublished ? '' : ' · non publiée'}</span>
       <span class="mono">{selected.width}×{selected.height} · {formatRate(rate)} · TC {framesToTimecode(selected.startFrame, rate)}</span>
-      <span class="edl">
+      <span class="edl" title="Marqueurs pour DaVinci Resolve">
         Marqueurs EDL :
         <a class="btn btn--small" href="/api/admin/versions/{selected.id}/edl" download>tous</a>
         <a class="btn btn--small" href="/api/admin/versions/{selected.id}/edl?filter=todo" download>à faire</a>
+      </span>
+      <span class="edl" title="Séquence avec les marqueurs, à importer dans Premiere Pro (Fichier → Importer)">
+        Premiere (XML) :
+        <a class="btn btn--small" href="/api/admin/versions/{selected.id}/premiere" download>tous</a>
+        <a class="btn btn--small" href="/api/admin/versions/{selected.id}/premiere?filter=todo" download>à faire</a>
       </span>
       {#if selected.hlsUrl && selected.playable}
         <label class="check original">

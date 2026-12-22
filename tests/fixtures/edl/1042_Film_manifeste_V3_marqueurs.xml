@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE xmeml>
+<xmeml version="4">
+	<sequence id="sequence-1">
+		<name>1042 Film manifeste 60 s V3</name>
+		<duration>1500</duration>
+		<rate>
+			<timebase>25</timebase>
+			<ntsc>FALSE</ntsc>
+		</rate>
+		<timecode>
+			<rate>
+				<timebase>25</timebase>
+				<ntsc>FALSE</ntsc>
+			</rate>
+			<string>01:00:00:00</string>
+			<frame>90000</frame>
+			<displayformat>NDF</displayformat>
+		</timecode>
+		<media>
+			<video>
+				<format>
+					<samplecharacteristics>
+						<rate>
+							<timebase>25</timebase>
+							<ntsc>FALSE</ntsc>
+						</rate>
+						<width>1920</width>
+						<height>1080</height>
+						<pixelaspectratio>square</pixelaspectratio>
+					</samplecharacteristics>
+				</format>
+				<track/>
+			</video>
+			<audio>
+				<track/>
+			</audio>
+		</media>
+		<marker>
+			<name>[À faire] Claire Martin : Le logo d’ouverture arrive un peu tôt, on peut le décaler ?</name>
+			<comment>[À faire] Claire Martin : Le logo d’ouverture arrive un peu tôt, on peut le décaler ?</comment>
+			<in>110</in>
+			<out>-1</out>
+		</marker>
+		<marker>
+			<name>[À faire] Thomas Roux : Sur cette séquence l’étalonnage est plus froid. On aimerait retrouver la chaleur du début.</name>
+			<comment>[À faire] Thomas Roux : Sur cette séquence l’étalonnage est plus froid.
+On aimerait retrouver la chaleur du début.</comment>
+			<in>525</in>
+			<out>687</out>
+		</marker>
+		<marker>
+			<name>[Fait] Claire &amp; Co : Parfait pour le &lt;texte&gt; de fin &quot;merci&quot; !</name>
+			<comment>[Fait] Claire &amp; Co : Parfait pour le &lt;texte&gt; de fin &quot;merci&quot; !</comment>
+			<in>1155</in>
+			<out>-1</out>
+		</marker>
+	</sequence>
+</xmeml>

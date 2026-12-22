@@ -366,6 +366,7 @@ final class App
         $r->delete('#^/api/admin/comments/(?<id>[0-9]+)$#', fn (Request $q, array $p) => $comments()->delete($id($p)));
         $r->get('#^/api/admin/feedback$#', fn (Request $q) => $comments()->feedback($q));
         $r->get('#^/api/admin/versions/(?<id>[0-9]+)/edl$#', fn (Request $q, array $p) => $comments()->edl($id($p), $q));
+        $r->get('#^/api/admin/versions/(?<id>[0-9]+)/premiere$#', fn (Request $q, array $p) => $comments()->premiere($id($p), $q));
 
         // Admin API: chunked uploads
         $uploads = fn () => new UploadsController($s);

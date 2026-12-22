@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Belprise\Tests;
 
 use Belprise\Export\MarkerEdl;
+use Belprise\Export\MarkerXml;
 use Belprise\Security\AdminAuth;
 use Belprise\Security\Totp;
 use Belprise\Tests\Support\AppTestCase;
@@ -62,6 +63,87 @@ final class PilotageTest extends AppTestCase
         $todo = $this->request('GET', '/api/admin/versions/' . $version['id'] . '/edl?filter=todo')->body;
         self::assertSame(1, substr_count($todo, '|M:'));
         self::assertStringNotContainsString('Plage', $todo);
+    }
+
+    // ---- Premiere (FCP 7 XML) --------------------------------------------------------------
+
+    /**
+     * @return iterable<string, array{0: string, 1: string, 2: array<string, mixed>, 3: list<array<string, mixed>>}>
+     */
+    public static function premiereReferences(): iterable
+    {
+        yield '25 i/s' => ['1042_Film_manifeste_V3_marqueurs.xml', '1042 Film manifeste 60 s V3',
+            ['fpsNum' => 25, 'fpsDen' => 1, 'dropFrame' => false, 'startFrame' => 90000, 'durationFrames' => 1500, 'width' => 1920, 'height' => 1080], [
+                ['frameIn' => 110, 'frameOut' => null, 'author' => 'Claire Martin', 'text' => 'Le logo d’ouverture arrive un peu tôt, on peut le décaler ?', 'status' => 'todo'],
+                ['frameIn' => 525, 'frameOut' => 687, 'author' => 'Thomas Roux', 'text' => "Sur cette séquence l’étalonnage est plus froid.\nOn aimerait retrouver la chaleur du début.", 'status' => 'todo'],
+                ['frameIn' => 1155, 'frameOut' => null, 'author' => 'Claire & Co', 'text' => 'Parfait pour le <texte> de fin "merci" !', 'status' => 'done'],
+            ]];
+        yield '23,976 i/s' => ['1044_Teaser_V2_marqueurs_23976.xml', '1044 Teaser V2',
+            ['fpsNum' => 24000, 'fpsDen' => 1001, 'dropFrame' => false, 'startFrame' => 0, 'durationFrames' => 720, 'width' => 3840, 'height' => 2160], [
+                ['frameIn' => 48, 'frameOut' => null, 'author' => 'Inès', 'text' => 'Titre trop long', 'status' => 'refused'],
+            ]];
+        yield '29,97 i/s drop-frame' => ['1043_Captation_V1_marqueurs_df.xml', '1043 Captation V1',
+            ['fpsNum' => 30000, 'fpsDen' => 1001, 'dropFrame' => true, 'startFrame' => 107892, 'durationFrames' => null, 'width' => null, 'height' => null], [
+                ['frameIn' => 29, 'frameOut' => null, 'author' => 'Inès', 'text' => 'Coupe ici', 'status' => 'todo'],
+                ['frameIn' => 1829, 'frameOut' => 1830, 'author' => 'Inès', 'text' => 'Plage qui franchit la minute', 'status' => 'done'],
+            ]];
+    }
+
+    /**
+     * @param array{fpsNum: int, fpsDen: int, dropFrame: bool, startFrame: int, durationFrames: int|null, width: int|null, height: int|null} $format
+     * @param list<array{frameIn: int, frameOut: int|null, author: string, text: string, status: string}> $markers
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('premiereReferences')]
+    public function testPremiereXmlMatchesTheReferenceFile(string $file, string $title, array $format, array $markers): void
+    {
+        $xml = MarkerXml::build($title, $format, $markers);
+
+        self::assertSame((string) file_get_contents(__DIR__ . '/../fixtures/edl/' . $file), $xml);
+        self::assertNotFalse(simplexml_load_string($xml));
+    }
+
+    public function testPremiereXmlStaysWellFormedWithAwkwardText(): void
+    {
+        $xml = MarkerXml::build("Titre <&> \"ok\"\x01", ['fpsNum' => 25, 'fpsDen' => 1, 'dropFrame' => false, 'startFrame' => 0, 'durationFrames' => null, 'width' => null, 'height' => null], [
+            ['frameIn' => 0, 'frameOut' => null, 'author' => "A\x07]]>", 'text' => str_repeat('é', 3000) . "\x00", 'status' => 'todo'],
+        ]);
+        $doc = simplexml_load_string($xml);
+
+        self::assertNotFalse($doc);
+        self::assertSame('Titre <&> "ok"', (string) $doc->sequence->name);
+        self::assertSame(120, mb_strlen((string) $doc->sequence->marker->name));
+        self::assertSame(2000, mb_strlen((string) $doc->sequence->marker->comment));
+        self::assertStringStartsWith('[À faire] A]]> : éé', (string) $doc->sequence->marker->comment);
+        self::assertSame('1', (string) $doc->sequence->duration);
+        self::assertSame('1042_Film manifeste_V3_marqueurs.xml', MarkerXml::fileName(1042, 'Film/manifeste', 3));
+    }
+
+    public function testPremiereExportThroughTheAdminApi(): void
+    {
+        $this->loginAdmin();
+        [$video, $version, $ref, $csrf] = $this->publishedVersion();
+        $this->clientComment($ref, $csrf, $version['id'], ['frameIn' => 110, 'text' => 'Point']);
+        $done = $this->clientComment($ref, $csrf, $version['id'], ['frameIn' => 525, 'frameOut' => 687, 'text' => 'Plage']);
+        $this->api('PATCH', '/api/admin/comments/' . $done['id'], ['status' => 'done']);
+
+        $all = $this->request('GET', '/api/admin/versions/' . $version['id'] . '/premiere');
+        self::assertSame(200, $all->status);
+        self::assertSame(
+            "attachment; filename=\"1001_Film manifeste_V1_marqueurs.xml\"; filename*=UTF-8''1001_Film%20manifeste_V1_marqueurs.xml",
+            $all->header('Content-Disposition'),
+        );
+        self::assertSame('no-store', $all->header('Cache-Control'));
+        $doc = simplexml_load_string($all->body);
+        self::assertNotFalse($doc);
+        self::assertSame('01:00:00:00', (string) $doc->sequence->timecode->string);
+        self::assertSame('1500', (string) $doc->sequence->duration);
+        self::assertSame(['[À faire] Claire Martin : Point', '[Fait] Claire Martin : Plage'], array_map('strval', $doc->xpath('//marker/name')));
+        self::assertSame(['110', '525'], array_map('strval', $doc->xpath('//marker/in')));
+        self::assertSame(['-1', '687'], array_map('strval', $doc->xpath('//marker/out')));
+
+        $todo = simplexml_load_string($this->request('GET', '/api/admin/versions/' . $version['id'] . '/premiere?filter=todo')->body);
+        self::assertNotFalse($todo);
+        self::assertCount(1, $todo->xpath('//marker'));
     }
 
     // ---- Dashboard and search -----------------------------------------------------------------

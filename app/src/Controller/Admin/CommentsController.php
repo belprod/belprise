@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Belprise\Controller\Admin;
 
 use Belprise\Export\MarkerEdl;
+use Belprise\Export\MarkerXml;
 use Belprise\Http\HttpException;
 use Belprise\Http\Request;
 use Belprise\Http\Response;
@@ -163,6 +164,42 @@ final class CommentsController
      */
     public function edl(int $versionId, Request $request): Response
     {
+        [$video, $version, $markers] = $this->markers($versionId, $request);
+        $edl = MarkerEdl::build(
+            $video['number'] . ' ' . $video['title'] . ' V' . $version['number'],
+            (int) $version['fps_num'],
+            (int) $version['fps_den'],
+            (int) $version['drop_frame'] === 1,
+            (int) $version['start_frame'],
+            $markers,
+        );
+
+        return self::download($edl, MarkerEdl::fileName((int) $video['number'], (string) $video['title'], (int) $version['number']), 'marqueurs.edl');
+    }
+
+    /** Same markers as a Premiere Pro sequence (FCP 7 XML, §5.6). */
+    public function premiere(int $versionId, Request $request): Response
+    {
+        [$video, $version, $markers] = $this->markers($versionId, $request);
+        $nullable = static fn (mixed $value): ?int => $value === null ? null : (int) $value;
+        $xml = MarkerXml::build($video['number'] . ' ' . $video['title'] . ' V' . $version['number'], [
+            'fpsNum' => (int) $version['fps_num'],
+            'fpsDen' => (int) $version['fps_den'],
+            'dropFrame' => (int) $version['drop_frame'] === 1,
+            'startFrame' => (int) $version['start_frame'],
+            'durationFrames' => $nullable($version['duration_frames']),
+            'width' => $nullable($version['width']),
+            'height' => $nullable($version['height']),
+        ], $markers);
+
+        return self::download($xml, MarkerXml::fileName((int) $video['number'], (string) $video['title'], (int) $version['number']), 'marqueurs.xml');
+    }
+
+    /**
+     * @return array{0: array<string, mixed>, 1: array<string, mixed>, 2: list<array{frameIn: int, frameOut: int|null, author: string, text: string, status: string}>}
+     */
+    private function markers(int $versionId, Request $request): array
+    {
         $version = $this->version($versionId);
         $video = $this->services->videos()->find((int) $version['video_id']) ?? throw HttpException::notFound();
         $onlyTodo = $request->queryString('filter') === 'todo';
@@ -180,17 +217,14 @@ final class CommentsController
                 'status' => (string) $row['status'],
             ];
         }
-        $edl = MarkerEdl::build(
-            $video['number'] . ' ' . $video['title'] . ' V' . $version['number'],
-            (int) $version['fps_num'],
-            (int) $version['fps_den'],
-            (int) $version['drop_frame'] === 1,
-            (int) $version['start_frame'],
-            $markers,
-        );
-        $name = MarkerEdl::fileName((int) $video['number'], (string) $video['title'], (int) $version['number']);
-        $response = new Response(200, $edl, 'application/octet-stream');
-        $ascii = preg_replace('/[^A-Za-z0-9._ -]+/', '', (string) iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name)) ?: 'marqueurs.edl';
+
+        return [$video, $version, $markers];
+    }
+
+    private static function download(string $body, string $name, string $fallback): Response
+    {
+        $response = new Response(200, $body, 'application/octet-stream');
+        $ascii = preg_replace('/[^A-Za-z0-9._ -]+/', '', (string) iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name)) ?: $fallback;
         $response->setHeader('Content-Disposition', 'attachment; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($name));
         $response->setHeader('Cache-Control', 'no-store');
 

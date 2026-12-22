@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE xmeml>
+<xmeml version="4">
+	<sequence id="sequence-1">
+		<name>1043 Captation V1</name>
+		<duration>1831</duration>
+		<rate>
+			<timebase>30</timebase>
+			<ntsc>TRUE</ntsc>
+		</rate>
+		<timecode>
+			<rate>
+				<timebase>30</timebase>
+				<ntsc>TRUE</ntsc>
+			</rate>
+			<string>01:00:00;00</string>
+			<frame>107892</frame>
+			<displayformat>DF</displayformat>
+		</timecode>
+		<media>
+			<video>
+				<format>
+					<samplecharacteristics>
+						<rate>
+							<timebase>30</timebase>
+							<ntsc>TRUE</ntsc>
+						</rate>
+						<pixelaspectratio>square</pixelaspectratio>
+					</samplecharacteristics>
+				</format>
+				<track/>
+			</video>
+			<audio>
+				<track/>
+			</audio>
+		</media>
+		<marker>
+			<name>[À faire] Inès : Coupe ici</name>
+			<comment>[À faire] Inès : Coupe ici</comment>
+			<in>29</in>
+			<out>-1</out>
+		</marker>
+		<marker>
+			<name>[Fait] Inès : Plage qui franchit la minute</name>
+			<comment>[Fait] Inès : Plage qui franchit la minute</comment>
+			<in>1829</in>
+			<out>1830</out>
+		</marker>
+	</sequence>
+</xmeml>

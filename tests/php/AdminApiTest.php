@@ -30,7 +30,7 @@ final class AdminApiTest extends AppTestCase
             ['GET', '/api/admin/versions/1/comments'], ['POST', '/api/admin/versions/1/comments'],
             ['POST', '/api/admin/versions/1/comments/read'], ['PATCH', '/api/admin/comments/1'],
             ['DELETE', '/api/admin/comments/1'], ['GET', '/api/admin/feedback'],
-            ['GET', '/api/admin/dashboard'], ['GET', '/api/admin/unread'], ['GET', '/api/admin/versions/1/edl'],
+            ['GET', '/api/admin/dashboard'], ['GET', '/api/admin/unread'], ['GET', '/api/admin/versions/1/edl'], ['GET', '/api/admin/versions/1/premiere'],
             ['POST', '/api/admin/password'], ['POST', '/api/admin/totp/setup'], ['POST', '/api/admin/totp/enable'],
             ['POST', '/api/admin/totp/disable'], ['POST', '/api/admin/totp/recovery-codes'], ['PATCH', '/api/admin/account'],
             ['GET', '/api/admin/users'], ['PATCH', '/api/admin/users/1'], ['DELETE', '/api/admin/users/1'], ['POST', '/api/admin/users/1/transfer'],
