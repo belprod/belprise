@@ -7,6 +7,7 @@
     title,
     confirmLabel,
     danger = false,
+    wide = false,
     requireText,
     onConfirm,
     children,
@@ -15,6 +16,8 @@
     title: string;
     confirmLabel: string;
     danger?: boolean;
+    /** Room for a video (cover choice) */
+    wide?: boolean;
     /** Reinforced confirmation: this text must be typed again. */
     requireText?: string;
     onConfirm: (typed: string) => Promise<void>;
@@ -57,7 +60,7 @@
   }
 </script>
 
-<dialog class="dialog" bind:this={dialog} onclose={() => (open = false)} aria-labelledby="{uid}-title">
+<dialog class={["dialog", { "dialog--wide": wide }]} bind:this={dialog} onclose={() => (open = false)} aria-labelledby="{uid}-title">
   <form class="dialog__form" onsubmit={submit}>
     <h2 class="dialog__title" id="{uid}-title">{title}</h2>
     <div class="dialog__body">{@render children()}</div>

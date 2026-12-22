@@ -11,7 +11,7 @@
   const client = boot.client;
 </script>
 
-<div class={["client-page", { 'client-page--fit': boot.page === 'view' }]}>
+<div class={["client-page", { 'client-page--fit': boot.page === 'view', 'client-page--fit-wide': boot.page === 'review' }]}>
   <header class="client-header">
     {#if client.logoUrl}
       <img class="client-header__logo" src={client.logoUrl} alt={client.name} width="180" height="40" />
@@ -131,6 +131,29 @@
   @media (max-height: 540px) {
     .client-page--fit {
       height: auto;
+    }
+  }
+
+  /* Client review (§5.1): fits the window on a computer only; below, the
+     revisions come under the player and the page scrolls. */
+  @media (min-width: 1000px) and (min-height: 680px) {
+    .client-page--fit-wide {
+      height: 100svh;
+    }
+
+    .client-page--fit-wide .client-header {
+      min-height: 56px;
+      padding-block: 8px;
+    }
+
+    .client-page--fit-wide .client-main {
+      min-height: 0;
+      gap: 12px;
+      padding-block: clamp(12px, 2vh, 24px) 6px;
+    }
+
+    .client-page--fit-wide .client-footer {
+      padding-block: 8px 12px;
     }
   }
 

@@ -1,5 +1,5 @@
 /**
- * Poster (about 10 % into the video) and thumbnail sheet for the timeline
+ * Poster (the chosen frame, else about 10 % into the video) and thumbnail sheet for the timeline
  * preview (at most 200 tiles of 256×144, JPEG), drawn with <video> and
  * <canvas> in the admin's browser (§5.7).
  */
@@ -33,6 +33,13 @@ interface Timing {
   durationSeconds: number;
   fpsNum: number;
   fpsDen: number;
+  /** The cover chosen earlier (frames from the start): kept when the images are made again */
+  posterFrame?: number | null;
+}
+
+/** Media time inside a frame (its middle), so that the browser shows that frame and not the previous one. */
+export function frameTime(frame: number, rate: { num: number; den: number }): number {
+  return ((frame + 0.5) * rate.den) / rate.num;
 }
 
 /** Tile count and spacing: one per second, at most 200. */
@@ -49,11 +56,13 @@ export async function generateImages(
   const video = await openVideo(src);
   try {
     const duration = Number.isFinite(video.duration) ? video.duration : timing.durationSeconds;
-    const posterTime = duration * 0.1;
+    const rate = { num: timing.fpsNum, den: timing.fpsDen };
+    const chosen = timing.posterFrame ?? null;
+    const posterTime = chosen !== null ? Math.min(duration - 0.001, frameTime(chosen, rate)) : duration * 0.1;
     await seek(video, posterTime);
     const poster = await capturePoster(video);
     const thumb = await capturePoster(video, THUMB_WIDTH, 0.8);
-    const posterFrame = secondsToFrame(posterTime, { num: timing.fpsNum, den: timing.fpsDen });
+    const posterFrame = chosen ?? secondsToFrame(posterTime, rate);
 
     const { count, interval } = spriteLayout(duration);
     const rows = Math.ceil(count / COLUMNS);
@@ -92,6 +101,21 @@ export async function capturePoster(video: HTMLVideoElement, maxWidth = POSTER_M
   canvas.height = Math.round(video.videoHeight * scale);
   canvas.getContext('2d')!.drawImage(video, 0, 0, canvas.width, canvas.height);
   return toJpeg(canvas, quality);
+}
+
+/**
+ * Cover and thumbnail taken from the master at one frame: the cover is chosen
+ * in the light playback version, the picture comes from the full-quality file.
+ */
+export async function captureFrame(src: string, seconds: number): Promise<{ poster: Blob; thumb: Blob }> {
+  const video = await openVideo(src);
+  try {
+    await seek(video, Math.min(Math.max(0, seconds), Number.isFinite(video.duration) ? video.duration - 0.001 : seconds));
+    return { poster: await capturePoster(video), thumb: await capturePoster(video, THUMB_WIDTH, 0.8) };
+  } finally {
+    video.removeAttribute('src');
+    video.load();
+  }
 }
 
 function openVideo(src: string): Promise<HTMLVideoElement> {

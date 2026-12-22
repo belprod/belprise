@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitPlayerWidth, observeControls } from '../player/fit';
   import Player from '../player/Player.svelte';
   import type { PublicVersion, VideoInfo } from './types';
 
@@ -7,24 +8,14 @@
   const shown = $derived(versions[0] ?? null);
 
   // The whole player (image and controls) fits in the space left by the window: no scrolling to reach the controls.
-  const SCREEN_RATIO = 16 / 9; // the player's screen is always 16:9 (letterboxed inside)
-  const PLAYER_GAP = 10; // gap between screen and controls in Player.svelte
   let stageWidth = $state(0);
   let stageHeight = $state(0);
   let controlsHeight = $state(90);
   let box = $state<HTMLDivElement | null>(null);
 
-  $effect(() => {
-    const controls = box?.querySelector<HTMLElement>('.controls');
-    if (!controls) return;
-    const observer = new ResizeObserver(() => (controlsHeight = controls.offsetHeight + PLAYER_GAP));
-    observer.observe(controls);
-    return () => observer.disconnect();
-  });
+  $effect(() => observeControls(box, (h) => (controlsHeight = h)));
 
-  const playerWidth = $derived(
-    stageWidth === 0 ? null : Math.floor(Math.max(Math.min(stageWidth, 280), Math.min(stageWidth, (stageHeight - controlsHeight) * SCREEN_RATIO))),
-  );
+  const playerWidth = $derived(fitPlayerWidth(stageWidth, stageHeight, controlsHeight));
 </script>
 
 <div class="view">

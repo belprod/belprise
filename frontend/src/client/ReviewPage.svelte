@@ -4,6 +4,7 @@
   import { formatBytes, formatDate } from '../lib/format';
   import { VERSION_STATUS } from '../lib/status';
   import { formatRate, framesToTimecode, nominalFps } from '../lib/timecode';
+  import { fitPlayerWidth, observeControls } from '../player/fit';
   import Player from '../player/Player.svelte';
   import VersionPicker from '../player/VersionPicker.svelte';
   import { clientReviewApi } from '../review/api';
@@ -35,6 +36,23 @@
   let threads = $state<Thread[]>([]);
   let states = $state<Record<number, VersionState>>({});
   let player = $state<ReturnType<typeof Player> | null>(null);
+
+  // On a computer, the page fits the window (§5.1): the player takes the height
+  // left by the title, the revisions scroll on its side. Same query as the CSS below.
+  const FIT_QUERY = '(min-width: 1000px) and (min-height: 680px)';
+  let fit = $state(typeof matchMedia === 'function' && matchMedia(FIT_QUERY).matches);
+  $effect(() => {
+    const query = matchMedia(FIT_QUERY);
+    const update = (): void => void (fit = query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  });
+  let stageWidth = $state(0);
+  let stageHeight = $state(0);
+  let controlsHeight = $state(90);
+  let box = $state<HTMLDivElement | null>(null);
+  $effect(() => observeControls(box, (h) => (controlsHeight = h)));
+  const playerWidth = $derived(fit ? fitPlayerWidth(stageWidth, stageHeight, controlsHeight) : null);
   let panel = $state<ReturnType<typeof CommentsPanel> | null>(null);
 
   const selected = $derived(versions.find((v) => v.id === selectedId) ?? null);
@@ -171,6 +189,8 @@
         </span>
       </div>
 
+      <div class="review__stage" bind:clientWidth={stageWidth} bind:clientHeight={stageHeight}>
+      <div class="review__player" bind:this={box} style:width={playerWidth === null ? undefined : `${playerWidth}px`}>
       {#key selected.id}
         <Player
           bind:this={player}
@@ -191,6 +211,8 @@
           onMarker={(m) => (player?.goTo(m.frameIn), panel?.show(Number(m.id)))}
         />
       {/key}
+      </div>
+      </div>
     {:else}
       <div class="client-placeholder">Aucune version n’est encore disponible.</div>
     {/if}
@@ -367,5 +389,57 @@
   .review__tech {
     font-family: var(--font-mono);
     font-size: 12px;
+  }
+
+  .review__player {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* Computer (§5.1): title, player and revisions in one window, without scrolling.
+     Same query as FIT_QUERY; the client page shell takes the window height. */
+  @media (min-width: 1000px) and (min-height: 680px) {
+    .review {
+      flex: 1;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .review__main {
+      min-height: 0;
+      gap: 10px;
+    }
+
+    /* The title gives its height to the picture */
+    .review .review__titles :global(.client-title) {
+      font-size: clamp(28px, 4.2vh, 44px);
+    }
+
+    .review__titles {
+      gap: 2px;
+    }
+
+    .review__stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .review__side {
+      flex: 0 0 min(400px, 32%);
+      min-height: 0;
+    }
+
+    .review__side :global(.comments) {
+      min-height: 0;
+    }
+
+    .review__side :global(.comments .list) {
+      max-height: none;
+      min-height: 0;
+    }
   }
 </style>

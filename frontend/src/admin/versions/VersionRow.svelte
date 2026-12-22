@@ -95,7 +95,7 @@
     try {
       const images = await generateImages(
         versionFileUrl(version.id),
-        { durationSeconds: frameToSeconds(version.durationFrames, rate), fpsNum: rate.num, fpsDen: rate.den },
+        { durationSeconds: frameToSeconds(version.durationFrames, rate), fpsNum: rate.num, fpsDen: rate.den, posterFrame: version.posterFrame },
         (ratio) => (imagesProgress = ratio),
       );
       onChange(await uploadImages(version.id, images));

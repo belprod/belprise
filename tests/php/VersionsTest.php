@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Belprise\Tests;
 
+use Belprise\Controller\MediaController;
 use Belprise\Http\FileResponse;
 use Belprise\Tests\Support\AppTestCase;
 
@@ -143,6 +144,23 @@ final class VersionsTest extends AppTestCase
 
         $this->api('POST', '/api/admin/logout');
         self::assertSame(401, $this->request('GET', '/api/admin/versions/' . $version['id'] . '/file')->status);
+    }
+
+    public function testTheAdminMasterIsServedInPartsLikeThePlayer(): void
+    {
+        // Choosing a cover or making thumbnails on a long master: a seek never makes PHP read the rest of the file.
+        $this->stage('a.mp4');
+        $version = $this->attachFixture('a.mp4');
+        $file = $this->tmp . '/data/' . (string) $this->db()->query('SELECT file_path FROM versions WHERE id = ' . (int) $version['id'])->fetchColumn();
+        $handle = fopen($file, 'r+');
+        ftruncate($handle, 3 * MediaController::PLAYBACK_CHUNK);
+        fclose($handle);
+        $url = '/api/admin/versions/' . $version['id'] . '/file';
+
+        $part = $this->request('GET', $url, ['Range' => 'bytes=0-']);
+        self::assertSame([206, (string) MediaController::PLAYBACK_CHUNK], [$part->status, $part->header('Content-Length')]);
+        self::assertSame('bytes 0-' . (MediaController::PLAYBACK_CHUNK - 1) . '/' . (3 * MediaController::PLAYBACK_CHUNK), $part->header('Content-Range'));
+        self::assertSame(200, $this->request('GET', $url)->status, 'no Range: the whole file');
     }
 
     public function testRangeParsing(): void

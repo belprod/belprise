@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Belprise\Controller\Admin;
 
 use Belprise\Controller\ClientReviewController;
+use Belprise\Controller\MediaController;
 use Belprise\Http\FileResponse;
 use Belprise\Http\HttpException;
 use Belprise\Http\Request;
@@ -156,7 +157,7 @@ final class VersionsController
         return Response::json($this->services->presenter()->version($this->find($id)));
     }
 
-    /** The master, with Range support (admin preview and analysis). */
+    /** The master, with Range support (admin preview and analysis), in parts of 8 MB at most like the client player. */
     public function file(int $id, Request $request): Response
     {
         $version = $this->find($id);
@@ -164,7 +165,7 @@ final class VersionsController
         if (!is_file($path)) {
             throw HttpException::notFound();
         }
-        $response = new FileResponse($path, MasterFormat::contentType($path) ?? 'application/octet-stream', $request->header('Range'), $this->services->config->xsendfile);
+        $response = new FileResponse($path, MasterFormat::contentType($path) ?? 'application/octet-stream', $request->header('Range'), $this->services->config->xsendfile, MediaController::PLAYBACK_CHUNK);
         $response->setHeader('Cache-Control', 'private, no-store');
 
         return $response;
