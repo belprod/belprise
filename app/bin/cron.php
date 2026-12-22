@@ -18,6 +18,7 @@ use Belprise\Install\Environment;
 use Belprise\Lifecycle\Downgrade;
 use Belprise\Lifecycle\Notices;
 use Belprise\Lifecycle\OrganizationDeletion;
+use Belprise\Lifecycle\RevisionDigest;
 use Belprise\Lifecycle\TransferLifecycle;
 use Belprise\Mail\NativeMailer;
 use Belprise\Media\AutoArchiver;
@@ -91,6 +92,8 @@ $events = array_merge(
     (new OrganizationDeletion($db, $storage, $notices))->run($now, $dryRun),
     // Transfers (3.1): deadline, traces, unfinished uploads, the e-mails each author chose.
     (new TransferLifecycle($db, $storage, $notices))->run($now, $dryRun),
+    // Notices of the clients' revisions (3.2): grouped one hour after, or once a day.
+    (new RevisionDigest($db, $notices))->run($now, $dryRun),
 );
 foreach ($events as $event) {
     printf("%s%s — %s : %s\n", $prefix, $event['organization'], $event['event'], $event['details']);

@@ -1,6 +1,6 @@
 # belprise 3.2 — plan d'action : avis des révisions, marqueurs Premiere, menu sur téléphone
 
-> Statut : **décisions du 22 décembre 2026**. P0 réalisée (22 décembre 2026), en attente de validation.
+> Statut : **décisions du 22 décembre 2026**. P0 et P1 réalisées (22 décembre 2026) ; P1 en attente de validation.
 > Point de départ : 3.1.0 publiée (commit `5efed26`). Version visée : **3.2.0** (aucune réinstallation ni opération manuelle).
 > Référence : [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md) §5.6, §5.7, §5.14, §7.4, §9, §10.5. Proposition d'origine : `interne/PROPOSITION_V4.md`.
 

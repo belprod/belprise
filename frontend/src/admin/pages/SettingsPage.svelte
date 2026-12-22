@@ -5,7 +5,7 @@
   import PageHead from '../components/PageHead.svelte';
   import RecoveryCodesList from '../components/RecoveryCodesList.svelte';
   import TotpSetup from '../components/TotpSetup.svelte';
-  import { ROLE_LABELS, type AdminSession, type StorageUsage } from '../session';
+  import { ROLE_LABELS, type AdminSession, type RevisionRhythm, type StorageUsage } from '../session';
 
   let { session, onSession }: { session: AdminSession; onSession: (session: AdminSession) => void } = $props();
   let storage = $state<StorageUsage | null>(untrack(() => session.storage ?? null));
@@ -45,23 +45,31 @@
     ['transfer_reminder_always', 'Rappel 3 jours avant l’échéance, dans tous les cas'],
     ['transfer_expired', 'Transfert expiré et fichiers effacés'],
   ] as const;
-  let emails = $state<Record<string, boolean> | null>(null);
+  // Notices of the clients' revisions (3.2): administrators and editors only (null for a viewer).
+  const RHYTHMS = [
+    ['grouped', 'Groupées, une heure après la première'],
+    ['daily', 'Une fois par jour, à 8 h'],
+    ['off', 'Jamais'],
+  ] as const;
+  type EmailSettings = Record<string, boolean> & { revisions: RevisionRhythm | null };
+  let emails = $state<EmailSettings | null>(null);
   let emailsError = $state('');
   let emailsSaved = $state(false);
+  const demoAccount = $derived(session.demo !== null && session.demo !== undefined);
   $effect(() => {
-    api<Record<string, boolean>>('GET', '/api/admin/account/notifications')
+    api<EmailSettings>('GET', '/api/admin/account/notifications')
       .then((loaded) => (emails = loaded))
       .catch(() => {});
   });
-  async function toggleEmail(type: string, enabled: boolean): Promise<void> {
+  async function saveEmail(change: Record<string, boolean | RevisionRhythm>): Promise<void> {
     emailsError = '';
     emailsSaved = false;
     try {
-      emails = await api<Record<string, boolean>>('PATCH', '/api/admin/account/notifications', { [type]: enabled });
+      emails = await api<EmailSettings>('PATCH', '/api/admin/account/notifications', change);
       emailsSaved = true;
     } catch (e) {
       emailsError = e instanceof ApiError ? e.message : 'Enregistrement impossible.';
-      emails = { ...emails };
+      emails = emails && { ...emails };
     }
   }
 
@@ -253,17 +261,31 @@
 
   <section class="panel" aria-labelledby="emails-title">
     <h2 class="panel__title" id="emails-title">E-mails</h2>
-    <p class="panel__text">Ce que vous recevez à propos de vos propres transferts. Les e-mails mènent à la fiche du transfert, jamais à son lien.</p>
     {#if emails}
-      <div class="emails">
+      {#if emails.revisions !== null}
+        <fieldset class="emails">
+          <legend class="emails__title">Révisions de vos clients</legend>
+          <p class="panel__text">Quand un client écrit une révision ou une réponse, ou valide une version. Ce que fait l’équipe n’envoie rien. L’e-mail mène à la vidéo dans l’administration.</p>
+          {#each RHYTHMS as [value, label] (value)}
+            <label class="check emails__item">
+              <input type="radio" name="revisions" {value} checked={emails.revisions === value} disabled={demoAccount}
+                onchange={() => saveEmail({ revisions: value })} />
+              {label}
+            </label>
+          {/each}
+        </fieldset>
+      {/if}
+      <fieldset class="emails">
+        <legend class="emails__title">Vos transferts</legend>
+        <p class="panel__text">Les e-mails mènent à la fiche du transfert, jamais à son lien.</p>
         {#each EMAILS as [type, label] (type)}
           <label class="check emails__item">
-            <input type="checkbox" checked={emails[type]} disabled={session.demo !== null && session.demo !== undefined}
-              onchange={(e) => toggleEmail(type, e.currentTarget.checked)} />
+            <input type="checkbox" checked={emails[type]} disabled={demoAccount}
+              onchange={(e) => saveEmail({ [type]: e.currentTarget.checked })} />
             {label}
           </label>
         {/each}
-      </div>
+      </fieldset>
       <p class="saved" role="status">{emailsSaved ? 'Enregistré' : ''}</p>
       {#if emailsError}<p class="form-error" role="alert">{emailsError}</p>{/if}
     {/if}
@@ -298,6 +320,16 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+    margin: 0 0 16px;
+    padding: 0;
+    border: 0;
+  }
+
+  .emails__title {
+    margin-bottom: 4px;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 600;
   }
 
   .emails__item {

@@ -125,7 +125,7 @@ final class TransferLifecycleTest extends TransferTestCase
 
         // Defaults: first download yes, each download no.
         self::assertSame(['transfer_first_download' => true, 'transfer_downloads' => false, 'transfer_reminder_unused' => true,
-            'transfer_reminder_always' => false, 'transfer_expired' => false], $this->api('GET', '/api/admin/account/notifications'));
+            'transfer_reminder_always' => false, 'transfer_expired' => false, 'revisions' => 'grouped'], $this->api('GET', '/api/admin/account/notifications'));
         $this->db()->exec("UPDATE transfers SET downloads = 1, first_download_at = '2027-01-02 09:00:00' WHERE id = {$id}");
         $this->lifecycle()->run(self::at('2027-01-02 10:00:00'), false);
         self::assertCount(1, $this->outbox->messages);

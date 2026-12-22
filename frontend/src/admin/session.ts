@@ -12,6 +12,9 @@ export interface SessionUser {
   role: Role;
 }
 
+/** Rhythm of the notices of the clients' revisions (3.2, §5.14). */
+export type RevisionRhythm = 'grouped' | 'daily' | 'off';
+
 export interface StorageUsage {
   /** Bytes; null: no limit (3.0) */
   quota: number | null;
