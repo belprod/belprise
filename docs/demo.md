@@ -43,4 +43,16 @@ Pour voir le résultat en local : `BELPRISE_CONFIG=$PWD/dist/demo/config.php php
    En mode démo, `cron.php` ne fait que la remise à zéro, quand elle est due.
 4. Vérifier : l'écran de connexion montre les trois comptes, `/superadmin` renvoie la page 404, et `php app/bin/demo.php reset` remet tout en place immédiatement.
 
-Après une mise à jour de belprise, l'instantané reçoit les nouvelles migrations à la remise à zéro suivante. Pour changer le jeu de démonstration, le modifier dans la démo puis lancer `php app/bin/demo.php snapshot` : c'est le nouvel état de référence.
+Après une mise à jour de belprise, l'instantané reçoit les nouvelles migrations à la remise à zéro suivante.
+
+### Remplacer l'instantané par un nouveau jeu construit sur le Mac
+
+Quand le serveur n'est pas joignable depuis le Mac (o2switch : terminal de cPanel seulement) :
+
+1. Sur le Mac, emballer l'instantané sans les attributs propres à macOS :
+   `cd <data_dir de la démo construite> && COPYFILE_DISABLE=1 tar --no-xattrs -cf demo-snapshot-x.y.z.tar demo-snapshot`
+2. Le charger dans le dossier `data/` de la démo avec le gestionnaire de fichiers de cPanel. S'il est trop lourd pour un seul envoi, le découper sur le Mac (`split -b 90m demo-snapshot-x.y.z.tar demo-part-`), charger les morceaux, puis les recoller sur le serveur : `cat demo-part-* > demo-snapshot-x.y.z.tar && rm demo-part-*`.
+3. Dans le terminal de cPanel, mettre d'abord belprise à jour (`php app/bin/update.php`), puis :
+   `cd ~/belprise-demo/data && rm -rf demo-snapshot && tar xf demo-snapshot-x.y.z.tar && rm demo-snapshot-x.y.z.tar`
+   `cd ~/belprise-demo && php app/bin/demo.php reset`
+   L'instantané contient la base, les médias, les logos et les transferts : la remise à zéro remet toute la démo en place. Pour changer le jeu de démonstration, le modifier dans la démo puis lancer `php app/bin/demo.php snapshot` : c'est le nouvel état de référence.
