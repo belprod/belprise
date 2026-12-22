@@ -5,6 +5,7 @@
  * resumes from what the server actually received.
  */
 import { api, ApiError, getCsrfToken, notifyUnauthorized } from '../lib/api';
+import { UserError, userMessage } from '../lib/errors';
 import { sha256Hex } from '../lib/sha256';
 import { current } from './current.svelte';
 import type { Stage } from './jobProgress';
@@ -229,7 +230,7 @@ class UploadManager {
           job.version = await uploadImages(version.id, images);
           job.message = `V${version.number} importée.`;
         } catch (e) {
-          job.message = `V${version.number} importée, mais les miniatures n’ont pas pu être générées (${(e as Error).message}).`;
+          job.message = `V${version.number} importée, mais les miniatures n’ont pas pu être générées (${userMessage(e, 'erreur du navigateur')}).`;
         } finally {
           URL.revokeObjectURL(url);
         }
@@ -249,7 +250,7 @@ class UploadManager {
     } catch (e) {
       if (this.#cancelled(job)) return;
       job.state = 'error';
-      job.message = e instanceof ApiError || e instanceof Error ? e.message : 'Une erreur est survenue.';
+      job.message = userMessage(e, 'L’envoi a été interrompu : vérifiez la connexion, puis reprenez-le.');
     }
   }
 
@@ -306,7 +307,7 @@ class UploadManager {
     } catch (e) {
       if (this.#cancelled(job)) return;
       job.state = 'error';
-      job.message = `Version de lecture : ${e instanceof ApiError || e instanceof Error ? e.message : 'une erreur est survenue.'}`;
+      job.message = `Version de lecture : ${userMessage(e, 'votre navigateur n’a pas pu la préparer. Essayez avec Chrome ou Safari à jour.')}`;
     } finally {
       await dispose?.();
     }
@@ -367,14 +368,14 @@ class UploadManager {
         confirmed = serverReceived;
       } else if (result.status === 401) {
         notifyUnauthorized();
-        throw new Error('Session expirée : reconnectez-vous, puis cliquez sur « Reprendre ».');
+        throw new UserError('Session expirée : reconnectez-vous, puis cliquez sur « Reprendre ».');
       } else if (result.status === 507) {
-        throw new Error(typeof result.data?.error === 'string' ? result.data.error : 'Espace disque insuffisant.');
+        throw new UserError(typeof result.data?.error === 'string' ? result.data.error : 'Espace disque insuffisant.');
       } else if (result.status >= 500 || result.status === 0) {
         confirmed = await this.#waitForServer(job, backoff);
         backoff = Math.min(backoff * 2, 30_000);
       } else {
-        throw new Error(typeof result.data?.error === 'string' ? result.data.error : `Erreur ${result.status} pendant l’envoi.`);
+        throw new UserError(typeof result.data?.error === 'string' ? result.data.error : `Erreur ${result.status} pendant l’envoi.`);
       }
       record(confirmed);
     }

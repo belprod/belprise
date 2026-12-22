@@ -12,7 +12,7 @@
   let heading: HTMLHeadingElement;
 
   $effect(() => {
-    document.title = `${title} — Belprise`;
+    document.title = `${title} — belprise`;
   });
 
   // After in-app navigation, move focus to the new page title (screen readers).

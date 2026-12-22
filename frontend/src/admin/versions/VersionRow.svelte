@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api, ApiError } from '../../lib/api';
+  import { UserError, userMessage } from '../../lib/errors';
   import { formatBytes, formatDate, formatSeconds } from '../../lib/format';
   import { formatRate, frameToSeconds } from '../../lib/timecode';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -55,11 +56,11 @@
       const info = await analyzeMp4(fileSource(file));
       const sameRate = version.fpsNum !== null && version.fpsDen !== null && info.fpsNum * version.fpsDen === version.fpsNum * info.fpsDen;
       if (!info.playable || !sameRate || Math.abs(info.durationFrames - (version.durationFrames ?? 0)) > 1) {
-        throw new Error(`Ce fichier ne correspond pas à la V${version.number} (${info.durationFrames} images, ${version.durationFrames ?? '?'} attendues, même cadence) : exportez-le depuis la même séquence, en H.264.`);
+        throw new UserError(`Ce fichier ne correspond pas à la V${version.number} (${info.durationFrames} images, ${version.durationFrames ?? '?'} attendues, même cadence) : exportez-le depuis la même séquence, en H.264.`);
       }
       uploads.addPlayback(version, video, file);
     } catch (e) {
-      playbackError = (e as Error).message;
+      playbackError = userMessage(e, 'Ce fichier n’a pas pu être lu.');
     }
   }
 
@@ -99,7 +100,7 @@
       );
       onChange(await uploadImages(version.id, images));
     } catch (e) {
-      error = (e as Error).message;
+      error = userMessage(e, 'Les miniatures n’ont pas pu être générées.');
     } finally {
       imagesProgress = null;
     }

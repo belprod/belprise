@@ -29,11 +29,8 @@
       <p class="job__hint">Laissez cette page ouverte jusqu’à la fin.</p>
     {/if}
   {/if}
-  {#if message}
-    <p class={["job__message", { 'job__message--error': job.state === 'error' }]} role={job.state === 'error' ? 'alert' : 'status'}>
-      {message}
-    </p>
-  {/if}
+  <!-- Always in the DOM so screen readers announce each new message. -->
+  <p class={["job__message", { 'job__message--error': job.state === 'error' }]} role="status" aria-live={job.state === 'error' ? 'assertive' : 'polite'}>{message ?? ''}</p>
   <div class="job__actions">
     {#if running}
       {#if job.state !== 'finishing'}<button class="btn btn--small" type="button" onclick={() => uploads.cancel(job)}>Annuler</button>{/if}
@@ -110,6 +107,18 @@
 
   .job__message {
     font-size: 12px;
+  }
+
+  /* Empty: takes no room but stays a live region. */
+  .job__message:empty {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .job__message {
     color: var(--text-muted);
   }
 

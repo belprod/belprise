@@ -49,6 +49,8 @@
 
   let comments = $state<ReviewComment[] | null>(null);
   let filter = $state<Filter>('all');
+  /** Loading error (first load only) and form error, kept apart so polling never clears the latter. */
+  let loadError = $state('');
   let error = $state('');
   let highlighted = $state<number | null>(untrack(() => initialHighlight));
   let unreadAtOpening = $state(new Set<number>());
@@ -97,7 +99,7 @@
       const payload = await api.list(versionId);
       const first = comments === null;
       comments = payload.comments;
-      error = '';
+      loadError = '';
       onLoaded(buildThreads(payload.comments), payload.version);
       if (first && admin) {
         unreadAtOpening = new Set(payload.comments.filter((c) => c.read === false).map((c) => c.id));
@@ -108,7 +110,7 @@
         reveal(highlighted);
       }
     } catch (e) {
-      if (comments === null) error = e instanceof ApiError ? e.message : 'Chargement des révisions impossible.';
+      if (comments === null) loadError = e instanceof ApiError ? e.message : 'Chargement des révisions impossible.';
     }
   }
 
@@ -127,6 +129,59 @@
       document.removeEventListener('visibilitychange', onVisible);
     };
   });
+
+  /** Moves the keyboard focus once the DOM is updated (forms opening or closing). */
+  async function focusId(id: string): Promise<void> {
+    await tick();
+    document.getElementById(id)?.focus();
+  }
+
+  function openReply(c: ReviewComment): void {
+    const opening = replyTo !== c.id;
+    replyTo = opening ? c.id : null;
+    replyText = '';
+    refuseId = null;
+    if (opening) void focusId(`${uid}-reply-${c.id}`);
+  }
+
+  function closeReply(id: number): void {
+    replyTo = null;
+    void focusId(`${uid}-replybtn-${id}`);
+  }
+
+  function openRefuse(c: ReviewComment): void {
+    const opening = refuseId !== c.id;
+    refuseId = opening ? c.id : null;
+    refuseText = '';
+    replyTo = null;
+    if (opening) void focusId(`${uid}-refuse-${c.id}`);
+  }
+
+  function closeRefuse(id: number): void {
+    refuseId = null;
+    void focusId(`${uid}-refusebtn-${id}`);
+  }
+
+  function openEdit(c: ReviewComment): void {
+    editId = c.id;
+    editText = c.text;
+    void focusId(`${uid}-edit-${c.id}`);
+  }
+
+  function closeEdit(id: number): void {
+    editId = null;
+    void focusId(`${uid}-editbtn-${id}`);
+  }
+
+  function askDelete(id: number): void {
+    confirmDelete = id;
+    void focusId(`${uid}-delno-${id}`);
+  }
+
+  function cancelDelete(id: number): void {
+    confirmDelete = null;
+    void focusId(`${uid}-delbtn-${id}`);
+  }
 
   function reveal(id: number): void {
     highlighted = id;
@@ -216,6 +271,7 @@
       replyText = '';
       replyTo = null;
       await refresh();
+      void focusId(`${uid}-replybtn-${parent.id}`);
     } catch (e) {
       error = e instanceof ApiError ? e.message : 'Envoi impossible.';
     }
@@ -226,6 +282,7 @@
       await api.update(comment.id, editText);
       editId = null;
       await refresh();
+      void focusId(`${uid}-editbtn-${comment.id}`);
     } catch (e) {
       error = e instanceof ApiError ? e.message : 'Modification impossible.';
     }
@@ -236,6 +293,7 @@
       await api.remove(comment.id);
       confirmDelete = null;
       await refresh();
+      void focusId(`${uid}-title`);
     } catch (e) {
       error = e instanceof ApiError ? e.message : 'Suppression impossible.';
     }
@@ -259,6 +317,7 @@
       refuseId = null;
       refuseText = '';
       await refresh();
+      void focusId(`${uid}-state-${comment.id}`);
     } catch (e) {
       error = e instanceof ApiError ? e.message : 'Refus impossible.';
     }
@@ -307,21 +366,21 @@
     <span class="actions">
       <span class="muted-text">Supprimer ?</span>
       <button class="link link--danger" type="button" onclick={() => remove(c)}>Oui, supprimer</button>
-      <button class="link" type="button" onclick={() => (confirmDelete = null)}>Non</button>
+      <button class="link" id="{uid}-delno-{c.id}" type="button" onclick={() => cancelDelete(c.id)}>Non</button>
     </span>
   {:else}
     <span class="actions can-edit">
       {#if !isReply && thread}
-        <button class="link" type="button" onclick={() => ((replyTo = replyTo === c.id ? null : c.id), (replyText = ''), (refuseId = null))}>Répondre</button>
+        <button class="link" id="{uid}-replybtn-{c.id}" type="button" aria-expanded={replyTo === c.id} onclick={() => openReply(c)}>Répondre</button>
         {#if admin && c.status !== 'refused'}
-          <button class="link" type="button" onclick={() => ((refuseId = refuseId === c.id ? null : c.id), (refuseText = ''), (replyTo = null))}>Refuser…</button>
+          <button class="link" id="{uid}-refusebtn-{c.id}" type="button" aria-expanded={refuseId === c.id} onclick={() => openRefuse(c)}>Refuser…</button>
         {/if}
       {/if}
       {#if canEdit(c)}
-        <button class="link" type="button" onclick={() => ((editId = c.id), (editText = c.text))}>Modifier</button>
+        <button class="link" id="{uid}-editbtn-{c.id}" type="button" onclick={() => openEdit(c)}>Modifier</button>
       {/if}
       {#if canDelete(c)}
-        <button class="link" type="button" onclick={() => (confirmDelete = c.id)}>Supprimer</button>
+        <button class="link" id="{uid}-delbtn-{c.id}" type="button" onclick={() => askDelete(c.id)}>Supprimer</button>
       {/if}
     </span>
   {/if}
@@ -334,7 +393,7 @@
       <textarea id="{uid}-edit-{c.id}" rows="3" bind:value={editText} onfocus={onPause}></textarea>
       <span class="inline-form__buttons">
         <button class="send send--small" type="submit">Enregistrer</button>
-        <button class="link" type="button" onclick={() => (editId = null)}>Annuler</button>
+        <button class="link" type="button" onclick={() => closeEdit(c.id)}>Annuler</button>
       </span>
     </form>
   {:else}
@@ -345,7 +404,7 @@
 <aside class="comments" aria-labelledby="{uid}-title">
   <div class="comments__head">
     <div class="comments__title-row">
-      <h2 class="comments__title" id="{uid}-title">Révisions</h2>
+      <h2 class="comments__title" id="{uid}-title" tabindex="-1">Révisions</h2>
       <span class="comments__count">{versionLabel} · {totals.all} révision{totals.all > 1 ? 's' : ''}</span>
     </div>
     <div class="filters" role="group" aria-label="Filtrer les révisions">
@@ -358,9 +417,9 @@
   </div>
 
   <div class="list">
-    {#if comments === null && !error}
+    {#if comments === null && !loadError}
       <p class="empty-text">Chargement…</p>
-    {:else if shown.length === 0}
+    {:else if comments !== null && shown.length === 0}
       <p class="empty-text">
         {EMPTY[filter]}
       </p>
@@ -385,6 +444,7 @@
               <span class="state state--{c.status} viewer-only">{statusLabel(c)}</span>
               <button
                 class="state state--{c.status} can-edit"
+                id="{uid}-state-{c.id}"
                 type="button"
                 aria-label="Statut : {statusLabel(c)}. Changer"
                 onclick={() => toggleStatus(c)}
@@ -426,7 +486,7 @@
             ></textarea>
             <span class="inline-form__buttons">
               <button class="send send--small send--danger" type="submit" disabled={!refuseText.trim()}>Refuser la révision</button>
-              <button class="link" type="button" onclick={() => (refuseId = null)}>Annuler</button>
+              <button class="link" type="button" onclick={() => closeRefuse(c.id)}>Annuler</button>
             </span>
           </form>
         {/if}
@@ -437,7 +497,7 @@
             <textarea id="{uid}-reply-{c.id}" rows="2" placeholder="Votre réponse…" bind:value={replyText} onfocus={onPause}></textarea>
             <span class="inline-form__buttons">
               <button class="send send--small" type="submit" disabled={!replyText.trim()}>Répondre</button>
-              <button class="link" type="button" onclick={() => (replyTo = null)}>Annuler</button>
+              <button class="link" type="button" onclick={() => closeReply(c.id)}>Annuler</button>
             </span>
           </form>
         {/if}
@@ -445,9 +505,10 @@
     {/each}
   </div>
 
-  {#if error}
-    <p class="error" role="alert">{error}</p>
-  {/if}
+  <div class="alerts" role="alert">
+    {#if loadError}<p class="error">{loadError}</p>{/if}
+    {#if error}<p class="error">{error}</p>{/if}
+  </div>
 
   <form class={["composer", { 'can-edit': admin }]} onsubmit={send}>
     <div class="composer__row">
@@ -948,5 +1009,30 @@
   .send--danger {
     background: #c9373c;
     color: #fff;
+  }
+
+  /* Touch screens: every control reaches 44 px (§8), without changing the desktop layout. */
+  @media (pointer: coarse) {
+    .filter,
+    .mode,
+    .send--small,
+    button.state,
+    .point--button {
+      min-height: var(--hit);
+    }
+
+    .tc,
+    .link {
+      position: relative;
+    }
+
+    .tc::after,
+    .link::after {
+      content: '';
+      position: absolute;
+      inset: 50% -4px auto;
+      height: var(--hit);
+      transform: translateY(-50%);
+    }
   }
 </style>

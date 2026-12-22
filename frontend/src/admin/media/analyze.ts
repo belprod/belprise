@@ -125,7 +125,8 @@ export async function analyzeMp4(source: ByteSource): Promise<MediaInfo> {
 
   const info = movie as Movie | null;
   if (!info) {
-    throw new AnalysisError(`Ce MP4 n’a pas pu être lu${parseError ? ` (${parseError})` : ''}.`);
+    if (parseError) console.error('mp4box:', parseError);
+    throw new AnalysisError('Ce fichier n’a pas pu être lu : il est peut-être incomplet ou dans un format non pris en charge.');
   }
   // mp4box does not know the ProRes sample entries: their track is listed as
   // "metadata", without its video box; the size comes from the track header.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { isDemo } from '../session';
   import { api, ApiError, upload } from '../../lib/api';
   import { AA_TEXT, contrastRatio, formatRatio } from '../../lib/contrast';
@@ -152,17 +153,35 @@
     void saveVideos([...videos, entry], `« ${video.title} » ajoutée.`);
   }
 
-  function move(from: number, to: number): void {
-    if (from === to || to < 0 || to >= videos.length) return;
+  /** Keyboard users keep their place: focus goes back to a usable button of the same (or a nearby) video. */
+  async function focusOrderButton(videoId: number | undefined, prefer: ('up' | 'down' | 'remove')[]): Promise<void> {
+    await tick();
+    if (videoId === undefined) return;
+    for (const kind of prefer) {
+      const button = document.getElementById(`order-${videoId}-${kind}`) as HTMLButtonElement | null;
+      if (button && !button.disabled) {
+        button.focus();
+        return;
+      }
+    }
+  }
+
+  async function move(from: number, to: number): Promise<void> {
+    if (orderBusy || from === to || to < 0 || to >= videos.length) return;
     const next = [...videos];
     const [item] = next.splice(from, 1);
     next.splice(to, 0, item!);
-    void saveVideos(next, `« ${item!.title} » déplacée en position ${to + 1}.`);
+    await saveVideos(next, `« ${item!.title} » déplacée en position ${to + 1}.`);
+    await focusOrderButton(item!.id, to < from ? ['up', 'down', 'remove'] : ['down', 'up', 'remove']);
   }
 
-  function removeVideo(index: number): void {
+  async function removeVideo(index: number): Promise<void> {
+    if (orderBusy) return;
     const item = videos[index]!;
-    void saveVideos(videos.filter((_, i) => i !== index), `« ${item.title} » retirée.`);
+    await saveVideos(videos.filter((_, i) => i !== index), `« ${item.title} » retirée.`);
+    const neighbour = videos[Math.min(index, videos.length - 1)];
+    if (neighbour) await focusOrderButton(neighbour.id, ['remove']);
+    else document.getElementById('collection-pick')?.focus();
   }
 
   function onDragStart(event: DragEvent, index: number): void {
@@ -273,7 +292,7 @@
       {/if}
       <div class="form-actions can-edit">
         <button class="btn btn--primary" type="submit" disabled={saving}>{collection ? 'Enregistrer' : 'Créer la collection'}</button>
-        {#if saved}<span class="saved" role="status">Enregistré</span>{/if}
+        <span class="saved" role="status">{saved ? 'Enregistré' : ''}</span>
       </div>
     </form>
 
@@ -385,9 +404,9 @@
                 {/if}
               </span>
               <span class="order__actions can-edit">
-                <button class="btn btn--small" type="button" disabled={orderBusy || index === 0} onclick={() => move(index, index - 1)} aria-label="Monter « {video.title} »">↑</button>
-                <button class="btn btn--small" type="button" disabled={orderBusy || index === videos.length - 1} onclick={() => move(index, index + 1)} aria-label="Descendre « {video.title} »">↓</button>
-                <button class="btn btn--small" type="button" disabled={orderBusy} onclick={() => removeVideo(index)} aria-label="Retirer « {video.title} »">Retirer</button>
+                <button class="btn btn--small" id="order-{video.id}-up" type="button" disabled={index === 0} aria-disabled={orderBusy} onclick={() => move(index, index - 1)} aria-label="Monter « {video.title} »">↑</button>
+                <button class="btn btn--small" id="order-{video.id}-down" type="button" disabled={index === videos.length - 1} aria-disabled={orderBusy} onclick={() => move(index, index + 1)} aria-label="Descendre « {video.title} »">↓</button>
+                <button class="btn btn--small" id="order-{video.id}-remove" type="button" aria-disabled={orderBusy} onclick={() => removeVideo(index)} aria-label="Retirer « {video.title} »">Retirer</button>
               </span>
             </li>
           {/each}

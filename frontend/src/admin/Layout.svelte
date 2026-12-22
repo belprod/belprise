@@ -90,7 +90,7 @@
           >
             {item.label}
             {#if item.id === 'revisions' && unread.count > 0}
-              <span class="nav__badge" aria-label="{unread.count} non lu{unread.count > 1 ? 's' : ''}">{unread.count}</span>
+              <span class="nav__badge" aria-hidden="true">{unread.count}</span><span class="visually-hidden">, {unread.count} non lu{unread.count > 1 ? 's' : ''}</span>
             {/if}
           </a>
         </li>

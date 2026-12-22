@@ -38,6 +38,16 @@
 
   const selected = $derived(options.find((o) => o.value === value) ?? null);
   const ordered = $derived(groupOptions(options));
+  /** Consecutive options of one group, rendered as an ARIA group (label read by screen readers). */
+  const sections = $derived.by(() => {
+    const out: { group: string | undefined; items: { option: ComboOption; index: number }[] }[] = [];
+    shown.forEach((option, index) => {
+      const last = out[out.length - 1];
+      if (!last || last.group !== option.group) out.push({ group: option.group, items: [] });
+      out[out.length - 1]!.items.push({ option, index });
+    });
+    return out;
+  });
   const shown = $derived(filterOptions(ordered, query));
   const optionId = (index: number): string => `${id}-opt-${index}`;
 
@@ -136,7 +146,7 @@
     spellcheck="false"
     aria-autocomplete="list"
     aria-expanded={open}
-    aria-controls={listId}
+    aria-controls={open ? listId : undefined}
     aria-activedescendant={open && shown[active] ? optionId(active) : undefined}
     aria-invalid={invalid || undefined}
     {required}
@@ -152,10 +162,7 @@
   {#if open}
     <!-- pointerdown is cancelled so the input keeps the focus while choosing -->
     <ul class="combo__list" id={listId} role="listbox" onpointerdown={(e) => e.preventDefault()}>
-      {#each shown as option, index (option.value)}
-        {#if option.group && option.group !== shown[index - 1]?.group}
-          <li class="combo__group" role="presentation">{option.group}</li>
-        {/if}
+      {#snippet item(option: ComboOption, index: number)}
         <!-- Keyboard choice goes through the input (aria-activedescendant) -->
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <li
@@ -168,11 +175,28 @@
         >
           {option.label}
         </li>
+      {/snippet}
+      {#each sections as section, s (s)}
+        {#if section.group}
+          <li class="combo__section" role="group" aria-labelledby="{listId}-g{s}">
+            <span class="combo__group" id="{listId}-g{s}">{section.group}</span>
+            <ul class="combo__sublist" role="presentation">
+              {#each section.items as { option, index } (option.value)}
+                {@render item(option, index)}
+              {/each}
+            </ul>
+          </li>
+        {:else}
+          {#each section.items as { option, index } (option.value)}
+            {@render item(option, index)}
+          {/each}
+        {/if}
       {:else}
         <li class="combo__empty" role="presentation">Aucun résultat</li>
       {/each}
     </ul>
   {/if}
+  <span class="visually-hidden" role="status">{open ? (shown.length === 0 ? 'Aucun résultat' : `${shown.length} choix`) : ''}</span>
 </div>
 
 <style>
@@ -221,7 +245,15 @@
     box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
   }
 
+  .combo__section,
+  .combo__sublist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
   .combo__group {
+    display: block;
     padding: 10px 10px 4px;
     color: var(--text-muted);
     font-size: 11px;

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api, ApiError } from '../../lib/api';
+  import { UserError, userMessage } from '../../lib/errors';
   import { MASTER_ACCEPT, titleFromName } from '../media/formats';
   import { fileSource } from '../media/source';
   import type { Project, Video } from '../types';
@@ -19,19 +20,33 @@
   let projects = $state<Project[]>([]);
   let chosenProject = $state('');
   let dragging = $state(false);
+  let notice = $state('');
   let rows = $state<{ name: string; state: 'analyse' | 'queued' | 'error'; message: string }[]>([]);
 
   const target = $derived(projectId ?? (chosenProject ? Number(chosenProject) : null));
 
   $effect(() => {
     if (projectId === null) {
-      api<Project[]>('GET', '/api/admin/projects').then((list) => (projects = list.filter((p) => !p.archived && !p.clientArchived))).catch(() => {});
+      api<Project[]>('GET', '/api/admin/projects')
+        .then((list) => (projects = list.filter((p) => !p.archived && !p.clientArchived)))
+        .catch((e) => (notice = userMessage(e, 'La liste des projets n’a pas pu être chargée : rechargez la page.')));
     }
   });
 
   async function take(files: FileList | File[]): Promise<void> {
-    if (target === null) return;
-    const { analyzeMaster } = await import('../media/analyze');
+    if (target === null) {
+      notice = 'Choisissez d’abord le projet des nouvelles vidéos.';
+      document.getElementById(`${uid}-project`)?.focus();
+      return;
+    }
+    notice = '';
+    let analyzeMaster: typeof import('../media/analyze').analyzeMaster;
+    try {
+      ({ analyzeMaster } = await import('../media/analyze'));
+    } catch (e) {
+      notice = userMessage(e, 'L’analyse des fichiers n’a pas pu démarrer : rechargez la page.');
+      return;
+    }
     for (const file of Array.from(files)) {
       const row = { name: file.name, state: 'analyse' as const, message: 'Analyse…' };
       rows.push(row);
@@ -40,14 +55,14 @@
         const info = await analyzeMaster(fileSource(file));
         // ProRes or MXF: with the encoding on the server, nothing to join (§5.7 bis).
         if (!info.playable && !serverEncoding()) {
-          throw new Error(`${info.codecLabel} : créez la vidéo puis envoyez ce master depuis sa fiche, avec sa version de lecture en H.264.`);
+          throw new UserError(`${info.codecLabel} : créez la vidéo puis envoyez ce master depuis sa fiche, avec sa version de lecture en H.264.`);
         }
         const video = await api<Video>('POST', '/api/admin/videos', { projectId: target, title: titleFromName(file.name) });
         uploads.add(file, info, video);
         rows[index] = { name: file.name, state: 'queued', message: `N° ${video.number} créée, envoi en file d’attente.` };
         onCreated?.();
       } catch (e) {
-        const message = (e as Error).message;
+        const message = userMessage(e, 'Ce fichier n’a pas pu être importé.');
         rows[index] = { name: file.name, state: 'error', message };
       }
     }
@@ -99,9 +114,10 @@
       <input class="visually-hidden" type="file" multiple accept={MASTER_ACCEPT} disabled={target === null} onchange={onPick} />
     </label>
   </div>
-  {#if projectId === null && target === null}
+  {#if projectId === null && target === null && !notice}
     <p class="drop__hint">Choisissez d’abord le projet.</p>
   {/if}
+  <p class="drop__notice" role="alert">{notice}</p>
   {#if rows.length}
     <ul class="drop__rows" aria-live="polite">
       {#each rows as row, i (i)}
@@ -113,6 +129,16 @@
 {/if}
 
 <style>
+  .drop__notice {
+    margin: 0;
+    color: color-mix(in srgb, var(--status-refused) var(--status-ink, 100%), var(--text));
+    font-size: 13px;
+  }
+
+  .drop__notice:empty {
+    display: none;
+  }
+
   .drop {
     display: flex;
     flex-direction: column;

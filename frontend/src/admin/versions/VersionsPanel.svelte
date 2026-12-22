@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api } from '../../lib/api';
+  import { userMessage } from '../../lib/errors';
   import { formatBytes } from '../../lib/format';
   import type { MediaInfo } from '../media/analyze';
   import { MASTER_ACCEPT } from '../media/formats';
@@ -81,7 +82,7 @@
       const { analyzeMaster } = await import('../media/analyze');
       info = await analyzeMaster(fileSource(file));
     } catch (e) {
-      analysisError = (e as Error).name === 'AnalysisError' ? (e as Error).message : `Analyse impossible : ${(e as Error).message}`;
+      analysisError = userMessage(e, 'Analyse impossible : ce fichier n’a pas pu être lu.');
     } finally {
       analysing = false;
     }
@@ -100,7 +101,7 @@
       playbackFile = file;
       playbackInfo = analysed;
     } catch (e) {
-      analysisError = (e as Error).name === 'AnalysisError' ? (e as Error).message : `Analyse impossible : ${(e as Error).message}`;
+      analysisError = userMessage(e, 'Analyse impossible : ce fichier n’a pas pu être lu.');
     } finally {
       analysing = false;
     }
