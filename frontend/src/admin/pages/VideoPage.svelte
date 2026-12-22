@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { readOnly } from '../current.svelte';
   import { api, ApiError } from '../../lib/api';
   import { formatBytes } from '../../lib/format';
   import { followLink, navigate, queryId } from '../../lib/router.svelte';
@@ -130,6 +131,7 @@
 
   <div class="panels">
     <form class="panel" onsubmit={save} novalidate>
+      <fieldset class="fieldset-contents" disabled={readOnly()}>
       <h2 class="panel__title">{video ? 'Fiche' : 'Informations'}</h2>
       <div class="form-grid">
         {#if video === null}
@@ -165,6 +167,7 @@
         <button class="btn btn--primary" type="submit" disabled={saving}>{video ? 'Enregistrer' : 'Créer la vidéo'}</button>
         {#if saved}<span class="saved" role="status">Enregistré</span>{/if}
       </div>
+      </fieldset>
     </form>
 
     {#if video?.links}

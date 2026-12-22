@@ -124,7 +124,7 @@
 {:else}
   <p class="visually-hidden" role="status">{items.length} révision{items.length > 1 ? 's' : ''}</p>
   <div class="table-wrap">
-    <table class="table feedback">
+    <table class="table table--stack feedback">
       <thead>
         <tr><th>Client</th><th>Vidéo</th><th>Timecode</th><th>Révision</th><th>Reçu</th><th><span class="visually-hidden">Action</span></th></tr>
       </thead>
@@ -177,5 +177,18 @@
 
   .feedback__new {
     color: var(--accent-text);
+  }
+
+  /* Téléphone : une carte par révision (client, vidéo, timecode, texte, « Répondre »), sans la date. */
+  @media (max-width: 600px) {
+    .table th:nth-child(5),
+    .table td:nth-child(5):not([colspan]) {
+      display: none;
+    }
+
+    .feedback__text {
+      flex-basis: 100%;
+      max-width: none;
+    }
   }
 </style>

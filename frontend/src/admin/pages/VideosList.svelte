@@ -156,4 +156,16 @@
     align-items: center;
     gap: 8px;
   }
+
+  /* Téléphone : le numéro, le titre et la version. */
+  @media (max-width: 600px) {
+    .table th:nth-child(3),
+    .table td:nth-child(3):not([colspan]),
+    .table th:nth-child(5),
+    .table td:nth-child(5):not([colspan]),
+    .table th:nth-child(6),
+    .table td:nth-child(6):not([colspan]) {
+      display: none;
+    }
+  }
 </style>

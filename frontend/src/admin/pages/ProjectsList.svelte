@@ -86,3 +86,13 @@
     </table>
   </div>
 {/if}
+
+<style>
+  /* Téléphone : sans la date de création. */
+  @media (max-width: 600px) {
+    .table th:nth-child(4),
+    .table td:nth-child(4):not([colspan]) {
+      display: none;
+    }
+  }
+</style>

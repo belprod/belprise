@@ -75,4 +75,14 @@
     margin-top: 12px;
     font-size: 13px;
   }
+
+  /* Téléphone : la collection et ses vidéos. */
+  @media (max-width: 600px) {
+    .table th:nth-child(3),
+    .table td:nth-child(3):not([colspan]),
+    .table th:nth-child(4),
+    .table td:nth-child(4):not([colspan]) {
+      display: none;
+    }
+  }
 </style>

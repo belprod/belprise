@@ -792,6 +792,13 @@
     line-height: 1;
   }
 
+  /* Touch screens without a keyboard: the shortcuts are no use. */
+  @media (hover: none) and (pointer: coarse) {
+    .keys {
+      display: none;
+    }
+  }
+
   .kbd--wide {
     min-width: 48px;
   }

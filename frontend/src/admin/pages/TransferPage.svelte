@@ -6,7 +6,7 @@
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import LinkPanel from '../components/LinkPanel.svelte';
   import PageHead from '../components/PageHead.svelte';
-  import { current } from '../current.svelte';
+  import { current, readOnly } from '../current.svelte';
   import { isDemo } from '../session';
   import { daysLeft, downloadsLabel, expiresIn, SOON_DAYS, STATE_LABELS, STATE_PILLS } from '../transfers/format';
   import { defaultTitle, fromDrop, fromInput, MAX_FILES, merge, type PickedFile } from '../transfers/pick';
@@ -375,6 +375,7 @@
 
     {#if transfer.state !== 'expired' && transfer.state !== 'deleted'}
       <form class="panel" onsubmit={saveText} novalidate>
+        <fieldset class="fieldset-contents" disabled={readOnly()}>
         <h2 class="panel__title">Présentation</h2>
         <div class="form-grid">
           <div class="field">
@@ -390,6 +391,7 @@
           <button class="btn btn--primary" type="submit" disabled={saving}>Enregistrer</button>
           <span class="saved" role="status">{saved ? 'Enregistré' : ''}</span>
         </div>
+        </fieldset>
       </form>
     {:else if transfer.message}
       <section class="panel">

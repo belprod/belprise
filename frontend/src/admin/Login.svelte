@@ -265,7 +265,8 @@
   }
 
   .link {
-    padding: 0;
+    min-height: var(--hit);
+    padding: 0 8px;
     border: none;
     background: none;
     color: var(--text-muted);

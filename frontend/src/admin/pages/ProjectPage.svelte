@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { readOnly } from '../current.svelte';
   import { api, ApiError } from '../../lib/api';
   import { formatDate } from '../../lib/format';
   import { followLink, navigate, queryId } from '../../lib/router.svelte';
@@ -86,6 +87,7 @@
   />
 
   <form class="panel narrow" onsubmit={save} novalidate>
+    <fieldset class="fieldset-contents" disabled={readOnly()}>
     <div class="form-grid">
       {#if project === null}
         <div class="field">
@@ -113,6 +115,7 @@
       <button class="btn btn--primary" type="submit" disabled={saving}>{project ? 'Enregistrer' : 'Créer le projet'}</button>
       {#if saved}<span class="saved" role="status">Enregistré</span>{/if}
     </div>
+    </fieldset>
   </form>
 
   {#if project}

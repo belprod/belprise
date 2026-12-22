@@ -345,9 +345,11 @@
                 <label class="visually-hidden" for="{uid}-label-{i}">Libellé du lien {i + 1}</label>
                 <input class="input link-row__label" id="{uid}-label-{i}" maxlength="40" placeholder="Libellé" bind:value={link.label} />
               {/if}
-              <button class="btn btn--small" type="button" disabled={i === 0} aria-label="Monter le lien {i + 1}" onclick={() => move(i, -1)}>↑</button>
-              <button class="btn btn--small" type="button" disabled={i === links.length - 1} aria-label="Descendre le lien {i + 1}" onclick={() => move(i, 1)}>↓</button>
-              <button class="btn btn--small" type="button" aria-label="Retirer le lien {i + 1}" onclick={() => (links = links.filter((_, j) => j !== i))}>Retirer</button>
+              <span class="link-row__actions">
+                <button class="btn btn--small" type="button" disabled={i === 0} aria-label="Monter le lien {i + 1}" onclick={() => move(i, -1)}>↑</button>
+                <button class="btn btn--small" type="button" disabled={i === links.length - 1} aria-label="Descendre le lien {i + 1}" onclick={() => move(i, 1)}>↓</button>
+                <button class="btn btn--small" type="button" aria-label="Retirer le lien {i + 1}" onclick={() => (links = links.filter((_, j) => j !== i))}>Retirer</button>
+              </span>
             </div>
           {/each}
           {#if links.length < MAX_LINKS}
@@ -506,6 +508,37 @@
 
   .link-row__label {
     flex: 0 1 140px;
+  }
+
+  .link-row__actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  /* Phone: type and address, then the label, then the buttons on the right. */
+  @media (max-width: 600px) {
+    .link-row {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .link-row__url {
+      flex: 1 1 150px;
+    }
+
+    .link-row__label {
+      flex: 1 1 100%;
+    }
+
+    .link-row__actions {
+      flex: 1 1 100%;
+      justify-content: flex-end;
+    }
+
+    .link-row__actions .btn {
+      min-width: var(--hit);
+      min-height: var(--hit);
+    }
   }
 
   .progress {

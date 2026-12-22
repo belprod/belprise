@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { current } from '../current.svelte';
+  import { current, readOnly } from '../current.svelte';
   import { isDemo } from '../session';
   import { api, ApiError, upload } from '../../lib/api';
   import { AA_TEXT, contrastRatio, formatRatio } from '../../lib/contrast';
@@ -135,6 +135,7 @@
 
   <div class="panels">
     <form class="panel" onsubmit={save} novalidate>
+      <fieldset class="fieldset-contents" disabled={readOnly()}>
       <h2 class="panel__title">{client ? 'Fiche' : 'Informations'}</h2>
       <div class="form-grid">
         <div class="field">
@@ -172,6 +173,7 @@
         <button class="btn btn--primary" type="submit" disabled={saving}>{client ? 'Enregistrer' : 'Créer le client'}</button>
         {#if saved}<span class="saved" role="status">Enregistré</span>{/if}
       </div>
+      </fieldset>
     </form>
 
     {#if client}

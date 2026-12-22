@@ -127,4 +127,20 @@
     color: color-mix(in srgb, var(--status-refused) var(--status-ink, 100%), var(--text));
     font-weight: 600;
   }
+
+  /* Téléphone : le transfert, son état et son échéance. */
+  @media (max-width: 600px) {
+    .table th:nth-child(4),
+    .table td:nth-child(4):not([colspan]),
+    .table th:nth-child(5),
+    .table td:nth-child(5):not([colspan]),
+    .table th:nth-child(6),
+    .table td:nth-child(6):not([colspan]),
+    .table th:nth-child(7),
+    .table td:nth-child(7):not([colspan]),
+    .table th:nth-child(8),
+    .table td:nth-child(8):not([colspan]) {
+      display: none;
+    }
+  }
 </style>

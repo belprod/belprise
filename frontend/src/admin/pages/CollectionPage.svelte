@@ -10,7 +10,7 @@
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import LinkPanel from '../components/LinkPanel.svelte';
   import PageHead from '../components/PageHead.svelte';
-  import { current } from '../current.svelte';
+  import { current, readOnly } from '../current.svelte';
   import type { Collection, CollectionVideo, Video } from '../types';
 
   /** null: creation page */
@@ -257,6 +257,7 @@
 
   <div class="panels">
     <form class="panel" onsubmit={save} novalidate>
+      <fieldset class="fieldset-contents" disabled={readOnly()}>
       <h2 class="panel__title">Présentation</h2>
       <div class="form-grid">
         <div class="field">
@@ -294,6 +295,7 @@
         <button class="btn btn--primary" type="submit" disabled={saving}>{collection ? 'Enregistrer' : 'Créer la collection'}</button>
         <span class="saved" role="status">{saved ? 'Enregistré' : ''}</span>
       </div>
+      </fieldset>
     </form>
 
     {#if collection}
@@ -602,6 +604,13 @@
   .order__actions {
     display: flex;
     gap: 4px;
+  }
+
+  @media (pointer: coarse), (max-width: 600px) {
+    .order__actions .btn {
+      min-width: var(--hit);
+      min-height: var(--hit);
+    }
   }
 
   @media (max-width: 640px) {

@@ -107,4 +107,16 @@
     font-weight: 600;
     color: var(--text-muted);
   }
+
+  /* Téléphone : le client et ses vidéos ; le reste est sur sa fiche. */
+  @media (max-width: 600px) {
+    .table th:nth-child(2),
+    .table td:nth-child(2):not([colspan]),
+    .table th:nth-child(4),
+    .table td:nth-child(4):not([colspan]),
+    .table th:nth-child(5),
+    .table td:nth-child(5):not([colspan]) {
+      display: none;
+    }
+  }
 </style>

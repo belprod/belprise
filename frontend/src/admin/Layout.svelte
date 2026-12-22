@@ -12,7 +12,7 @@
   import CollectionsList from './pages/CollectionsList.svelte';
   import DashboardPage from './pages/DashboardPage.svelte';
   import RevisionsPage from './pages/RevisionsPage.svelte';
-  import Placeholder from './pages/Placeholder.svelte';
+  import NotFound from './pages/NotFound.svelte';
   import ProjectPage from './pages/ProjectPage.svelte';
   import ProjectsList from './pages/ProjectsList.svelte';
   import DownloadPageSettings from './pages/DownloadPageSettings.svelte';
@@ -231,7 +231,7 @@
       {:else if section.id === 'team' && can(session, 'team')}
         <TeamPage />
       {:else}
-        <Placeholder {section} />
+        <NotFound />
       {/if}
     {/key}
     </div>

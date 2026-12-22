@@ -118,15 +118,22 @@
 }
 
 .check input {
+  flex: none; /* never squeezed by a long label (phone) */
   width: 18px;
   height: 18px;
   margin: 0;
   accent-color: var(--accent);
 }
 
+/* A form's fields, disabled together for a viewer; no box of its own. */
+.fieldset-contents {
+  display: contents;
+}
+
 /* ---- Tables ----------------------------------------------------------------- */
 
 .table-wrap {
+  position: relative; /* holds the visually hidden headers, or they widen the page */
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -165,6 +172,58 @@
 
 .table tbody tr:hover {
   background: var(--surface-2);
+}
+
+/* Phone: the pages hide their secondary columns; what remains fits the screen. */
+@media (max-width: 600px) {
+  .table {
+    min-width: 0;
+  }
+
+  .table th,
+  .table td {
+    padding: 12px 14px;
+  }
+
+  /* Rows read as cards: each cell follows the previous one, the headers stay for screen readers. */
+  .table--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table--stack,
+  .table--stack tbody {
+    display: block;
+  }
+
+  .table--stack tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 14px;
+    border-bottom: 1px solid var(--surface-3);
+  }
+
+  .table--stack tr:last-child {
+    border-bottom: none;
+  }
+
+  .table--stack td {
+    display: block;
+    padding: 0;
+    border: none;
+  }
+
+  /* A taller touch target, same layout. */
+  .table__main {
+    display: inline-block;
+    padding-block: 12px;
+    margin-block: -12px;
+  }
 }
 
 .table__main {

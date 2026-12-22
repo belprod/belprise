@@ -1174,6 +1174,16 @@
   }
 
   @media (max-width: 520px) {
+    /* Every button on one row down to 280 px wide (the timecode goes below). */
+    .buttons {
+      gap: 2px;
+    }
+
+    .button--speed {
+      min-width: var(--hit);
+      padding: 0 8px;
+    }
+
     .timecode {
       order: 10;
       width: 100%;

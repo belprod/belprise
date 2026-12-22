@@ -328,7 +328,7 @@
     {#if resetDone}<p class="saved" role="status">{resetDone}</p>{/if}
     {#if team}
       <div class="table-wrap">
-        <table class="table">
+        <table class="table table--stack">
           <thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Dernière connexion</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {#each team.users as member (member.id)}
@@ -805,5 +805,13 @@
     flex: 1;
     min-width: 0;
     font-size: 12px;
+  }
+
+  /* Téléphone : une carte par membre, sans la dernière connexion. */
+  @media (max-width: 600px) {
+    .table th:nth-child(4),
+    .table td:nth-child(4):not([colspan]) {
+      display: none;
+    }
   }
 </style>
