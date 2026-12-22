@@ -110,8 +110,15 @@
 
   /* The whole player, controls included, fits in the window. */
   .stage :global(.player) {
-    width: min(100%, calc((100vh - 200px) * 16 / 9));
+    width: min(100%, calc((100svh - 200px) * 16 / 9));
     align-self: center;
+  }
+
+  /* Telephone held sideways: only the player's controls (about 90 px) are kept off the image. */
+  @media (max-height: 540px) {
+    .stage :global(.player) {
+      width: min(100%, calc((100svh - 96px) * 16 / 9));
+    }
   }
 
   .stage__title {

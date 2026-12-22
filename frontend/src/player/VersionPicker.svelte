@@ -43,6 +43,12 @@
     font-weight: 500;
   }
 
+  @media (pointer: coarse) {
+    .picker__item {
+      height: var(--hit);
+    }
+  }
+
   .picker__item[aria-pressed='true'] {
     background: var(--client-accent);
     color: var(--client-on-accent);

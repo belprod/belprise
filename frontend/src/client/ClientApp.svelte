@@ -11,7 +11,7 @@
   const client = boot.client;
 </script>
 
-<div class="client-page">
+<div class={["client-page", { 'client-page--fit': boot.page === 'view' }]}>
   <header class="client-header">
     {#if client.logoUrl}
       <img class="client-header__logo" src={client.logoUrl} alt={client.name} width="180" height="40" />
@@ -112,6 +112,26 @@
     border-radius: var(--radius-lg);
     color: var(--muted);
     text-align: center;
+  }
+
+  /* View link (§5.2): header, title, player and signature in one window. */
+  .client-page--fit {
+    height: 100svh;
+  }
+
+  .client-page--fit .client-main {
+    min-height: 0;
+    padding-block: clamp(16px, 2.5vh, 28px) 12px;
+  }
+
+  .client-page--fit .client-footer {
+    padding-block: 10px 14px;
+  }
+
+  @media (max-height: 540px) {
+    .client-page--fit {
+      height: auto;
+    }
   }
 
   .client-footer {

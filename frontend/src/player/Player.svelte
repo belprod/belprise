@@ -76,6 +76,13 @@
   // Without HLS (or if neither works) the master itself is played.
   let nativeHls = $state(false);
   let hlsFailed = $state(false);
+  // hls.js downloads segments only once the viewer plays or seeks (mobile data).
+  let mediaWanted = false;
+  let startHlsLoad: (() => void) | null = null;
+  function wantMedia(): void {
+    mediaWanted = true;
+    startHlsLoad?.();
+  }
   $effect(() => {
     const url = hls;
     if (!url || !video || hlsFailed) return;
@@ -86,14 +93,14 @@
     nativeHls = false;
     let destroyed = false;
     let instance: { destroy(): void } | null = null;
-    void import('hls.js')
+    void import('hls.js/light')
       .then(({ default: Hls }) => {
         if (destroyed) return;
         if (!Hls.isSupported()) {
           hlsFailed = true;
           return;
         }
-        const player = new Hls({ capLevelToPlayerSize: true, startLevel: -1 });
+        const player = new Hls({ capLevelToPlayerSize: true, startLevel: -1, autoStartLoad: false });
         player.on(Hls.Events.ERROR, (_event, data) => {
           if (data.fatal) {
             player.destroy();
@@ -103,10 +110,18 @@
         player.loadSource(url);
         player.attachMedia(video);
         instance = player;
+        let loading = false;
+        startHlsLoad = () => {
+          if (loading) return;
+          loading = true;
+          player.startLoad(time > 0 ? time : -1);
+        };
+        if (mediaWanted) startHlsLoad();
       })
       .catch(() => (hlsFailed = true));
     return () => {
       destroyed = true;
+      startHlsLoad = null;
       instance?.destroy();
     };
   });
@@ -186,11 +201,13 @@
     const f = clamp(Math.round(target), 0, lastFrame);
     time = frameTime(f, rate);
     video.currentTime = time;
+    wantMedia();
   }
 
   function play(): void {
     stopReverse();
     started = true;
+    wantMedia();
     video.playbackRate = shuttle > 1 ? shuttle : speed;
     void video.play().catch(() => {});
   }
@@ -342,6 +359,16 @@
     onMarks?.(null, null);
   }
 
+  /** Slider keys besides the arrows (handled as shortcuts): Home / End, Page Up / Down (10 s). */
+  function onTrackKey(event: KeyboardEvent): void {
+    const tenSeconds = Math.round((10 * rate.num) / rate.den);
+    const targets: Record<string, number> = { Home: 0, End: lastFrame, PageUp: frame + tenSeconds, PageDown: frame - tenSeconds };
+    const target = targets[event.key];
+    if (target === undefined || event.metaKey || event.ctrlKey || event.altKey) return;
+    event.preventDefault();
+    goTo(target);
+  }
+
   export function goTo(target: number): void {
     if (!video.paused || shuttle !== 0) pause();
     seekFrame(target);
@@ -350,9 +377,10 @@
   function onKeydown(event: KeyboardEvent): void {
     if (!shortcuts || event.defaultPrevented || isTypingTarget(event.target)) return;
     // Buttons and links elsewhere on the page keep Space and Enter for themselves.
+    // Inside the player, a focused button keeps Space and Enter (the timeline is a slider, not a button).
     const target = event.target as HTMLElement | null;
-    const outside = target && !root.contains(target) && target !== document.body && target.closest('button, a, summary, dialog');
-    if (outside) return;
+    const control = target && target !== document.body ? target.closest('button, a, summary, dialog') : null;
+    if (control && (!root.contains(control) || event.key === ' ' || event.key === 'Enter')) return;
     if (document.querySelector('dialog[open]')) return;
     const action = actionForKey(event);
     if (!action) return;
@@ -450,8 +478,9 @@
       </button>
     {/if}
     {#if waiting && started}
-      <span class="screen__spinner" role="status" aria-label="Chargement"></span>
+      <span class="screen__spinner" aria-hidden="true"></span>
     {/if}
+    <span class="visually-hidden" role="status">{waiting && started ? 'Chargement…' : ''}</span>
     {#if overlay && !error}
       <div class="screen__overlay" aria-hidden="true">
         <span class="screen__overlay-tc">{overlay.timecode}</span>
@@ -513,6 +542,7 @@
         aria-valuemax={lastFrame}
         aria-valuenow={frame}
         aria-valuetext={timecode}
+        onkeydown={onTrackKey}
         onpointerdown={onPointerDown}
         onpointermove={onPointerMove}
         onpointerup={onPointerUp}
@@ -785,6 +815,28 @@
     height: 8px;
     border-radius: 4px;
     opacity: 0.85;
+  }
+
+  .marker:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  /* Touch screens: an invisible 44 px hit area around each marker. */
+  @media (pointer: coarse) {
+    .marker::before {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      width: max(100%, var(--hit));
+      height: var(--hit);
+      transform: translateX(-50%); /* grows upwards, away from the timeline */
+    }
+
+    .button--speed {
+      height: var(--hit);
+    }
   }
 
   .track {
