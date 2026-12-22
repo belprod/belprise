@@ -57,6 +57,35 @@
     return () => clearTimeout(timer);
   });
 
+  // Phone (under 900 px): the menu opens over the page (§5.7).
+  let menuOpen = $state(false);
+  let toggle = $state<HTMLButtonElement>();
+  let panel = $state<HTMLElement>();
+
+  function openMenu(): void {
+    menuOpen = true;
+    queueMicrotask(() => panel?.querySelector<HTMLElement>('a, button')?.focus());
+  }
+
+  function closeMenu(restoreFocus: boolean): void {
+    if (!menuOpen) return;
+    menuOpen = false;
+    if (restoreFocus) toggle?.focus();
+  }
+
+  // A link chosen: the menu closes and the new page takes the focus (PageHead).
+  $effect(() => {
+    void location.path;
+    menuOpen = false;
+  });
+
+  function onKeydown(event: KeyboardEvent): void {
+    if (menuOpen && event.key === 'Escape') {
+      event.preventDefault();
+      closeMenu(true);
+    }
+  }
+
   async function signOut(): Promise<void> {
     busy = true;
     try {
@@ -67,8 +96,11 @@
   }
 </script>
 
+<svelte:window onkeydown={onKeydown} />
+
 <div class="admin" data-role={session.user?.role}>
-  <nav class="nav" aria-label="Administration">
+  <nav class={['nav', { 'nav--open': menuOpen }]} aria-label="Administration">
+    <div class="nav__bar">
     {#if session.organization?.logoUrl}
       <a class="nav__brand" href={ADMIN_BASE} onclick={followLink}>
         <img src={session.organization.logoUrl} alt="{session.organization.name} — tableau de bord" />
@@ -82,6 +114,31 @@
       <!-- With a logo, the logo alone (its alt text names the organization). -->
       <p class="nav__org">{session.organization?.name}</p>
     {/if}
+    {#if unread.count > 0}
+      <a class="nav__unread" href="{ADMIN_BASE}/revisions" onclick={followLink}>
+        <span class="nav__badge" aria-hidden="true">{unread.count}</span>
+        <span class="visually-hidden">Révisions, {unread.count} non lu{unread.count > 1 ? 's' : ''}</span>
+      </a>
+    {/if}
+    <button
+      class="btn nav__toggle"
+      type="button"
+      aria-expanded={menuOpen}
+      aria-controls="admin-menu"
+      bind:this={toggle}
+      onclick={() => (menuOpen ? closeMenu(true) : openMenu())}
+    >
+      <svg class="nav__toggle-icon" viewBox="0 0 20 20" aria-hidden="true">
+        {#if menuOpen}
+          <path d="M5 5l10 10M15 5L5 15" />
+        {:else}
+          <path d="M3 6h14M3 10h14M3 14h14" />
+        {/if}
+      </svg>
+      {menuOpen ? 'Fermer' : 'Menu'}
+    </button>
+    </div>
+    <div class="nav__panel" id="admin-menu" bind:this={panel}>
     <ul class="nav__menu">
       {#each menu as item (item.id)}
         <li>
@@ -112,7 +169,12 @@
         <a href="https://belprod.fr" target="_blank" rel="noopener noreferrer">belprod</a>
       </p>
     </div>
+    </div>
   </nav>
+  {#if menuOpen}
+    <!-- Touching beside the menu closes it (Escape for the keyboard). -->
+    <div class="nav__backdrop" aria-hidden="true" onclick={() => closeMenu(true)}></div>
+  {/if}
 
   <main class="main">
     <div class="main__inner">
@@ -367,7 +429,19 @@
     margin: 0 auto;
   }
 
-  /* Tablet: the menu becomes a top bar (logo and account, then the links). */
+  /* Computer: the bar and the panel are only wrappers; nothing changes. */
+  .nav__bar,
+  .nav__panel {
+    display: contents;
+  }
+
+  .nav__unread,
+  .nav__toggle,
+  .nav__backdrop {
+    display: none;
+  }
+
+  /* Phone and tablet in portrait: a bar (logo, unread badge, "Menu"); the menu opens over the page. */
   @media (max-width: 900px) {
     .admin {
       flex-direction: column;
@@ -376,57 +450,156 @@
 
     .nav {
       flex: none;
-      position: static;
+      position: sticky;
+      z-index: 30;
       height: auto;
       overflow: visible;
-      flex-direction: row;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px 16px;
-      padding: 16px;
+      gap: 0;
+      padding: 0;
       border-right: none;
       border-bottom: 1px solid var(--border);
     }
 
-    .nav__menu {
-      order: 3;
-      flex-basis: 100%;
-      flex-direction: row;
-      flex-wrap: wrap;
+    .nav__bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 60px;
+      padding: 8px 12px 8px 16px;
     }
 
-    .nav__bottom {
-      order: 4;
-      flex-basis: 100%;
+    .nav__logo {
+      align-self: center;
+      padding: 0;
+      font-size: 22px;
+    }
+
+    .nav__brand {
+      align-self: center;
+      height: 40px;
+      min-width: 0;
+      padding: 0;
+    }
+
+    .nav__org {
+      display: none;
+    }
+
+    .nav__unread {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: var(--hit);
+      min-height: var(--hit);
+      margin-left: auto;
+      border-radius: var(--radius-pill);
+    }
+
+    .nav__unread .nav__badge {
       margin: 0;
     }
 
+    .nav__unread {
+      text-decoration: none;
+    }
+
+    .nav--open .nav__unread {
+      visibility: hidden;
+    }
+
     .nav__account {
-      margin: 0 0 0 auto;
       flex-direction: row;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
-      padding: 0;
-      border: none;
-      background: none;
+      gap: 4px 12px;
     }
 
-    .main {
-      flex: 1;
-    }
-
-    .nav__account .eyebrow,
-    .nav__role,
-    .nav__signature {
+    .nav__account .eyebrow {
       display: none;
+    }
+
+    .nav__user {
+      flex: 1 1 auto;
     }
 
     .nav__logout {
       margin-top: 0;
     }
 
+    .nav__toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: var(--hit);
+      margin-left: auto;
+    }
+
+    .nav__unread + .nav__toggle {
+      margin-left: 0;
+    }
+
+    .nav__toggle-icon {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+    }
+
+    .nav__panel {
+      display: none;
+    }
+
+    .nav--open .nav__panel {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      max-height: calc(100dvh - 61px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 12px 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-1);
+      box-shadow: 0 16px 32px rgb(0 0 0 / 0.35);
+    }
+
+    .nav__backdrop {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgb(0 0 0 / 0.5);
+    }
+
+    .nav__bottom {
+      margin: 0;
+    }
+
+    .nav__signature {
+      display: none;
+    }
+
     .main {
-      padding: 24px 20px 40px;
+      flex: 1;
+      padding: 20px 16px 40px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (max-width: 900px) {
+    .nav--open .nav__panel {
+      animation: nav-open 140ms ease-out;
+    }
+
+    @keyframes nav-open {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
     }
   }
 </style>
