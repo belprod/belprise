@@ -214,6 +214,7 @@ final class TransfersController
         if (filesize($part) !== $size || !hash_equals((string) $file['fingerprint'], UploadsController::fingerprint($part, (string) $file['path']))) {
             ftruncate($handle = fopen($part, 'c+b'), 0);
             fclose($handle);
+            clearstatcache(true, $part); // PHP 8.2 keeps the size read above
             $this->services->transfers()->setReceived($fileId, 0, serialize(hash_init('crc32b')));
             throw new HttpException(422, 'Le fichier reçu ne correspond pas à l’original : il sera renvoyé.', ['bytesReceived' => 0]);
         }
