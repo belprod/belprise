@@ -20,8 +20,17 @@
     project,
     video,
     versions,
-    csrf,
-  }: { client: ClientBrand; project: { name: string }; video: VideoInfo; versions: PublicVersion[]; csrf: string } = $props();
+    csrf = '',
+    reviewsClosed = false,
+  }: {
+    client: ClientBrand;
+    project: { name: string };
+    video: VideoInfo;
+    versions: PublicVersion[];
+    csrf?: string;
+    /** Revisions closed by the team (§5.5): the video only */
+    reviewsClosed?: boolean;
+  } = $props();
 
   setCsrfToken(untrack(() => csrf));
   setExtraHeaders({ 'X-Author-Token': author().token });
@@ -157,7 +166,7 @@
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
         V{selected.number} validée{current.approvedBy ? ` par ${current.approvedBy}` : ''}{current.approvedAt ? ` le ${formatDate(current.approvedAt)}` : ''}
       </p>
-    {:else}
+    {:else if !reviewsClosed}
       <button class="approve" type="button" onclick={openApprove}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
         Valider cette version
@@ -179,6 +188,9 @@
       {/if}
     </div>
 
+    {#if reviewsClosed}
+      <p class="closed">Les révisions de cette vidéo sont closes.</p>
+    {/if}
     {#if selected && rate && current}
       <div class="review__meta">
         <span class="status status--{current.status}">{VERSION_STATUS[current.status]}</span>
@@ -218,7 +230,7 @@
     {/if}
   </div>
 
-  {#if selected && rate}
+  {#if selected && rate && !reviewsClosed}
     <div class="review__side">
       {#key selected.id}
         <CommentsPanel
@@ -394,6 +406,11 @@
   .review__player {
     width: 100%;
     max-width: 100%;
+  }
+
+  .closed {
+    font-size: 13.5px;
+    color: var(--muted);
   }
 
   /* Computer (§5.1): title, player and revisions in one window, without scrolling.

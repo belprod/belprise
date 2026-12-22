@@ -1,6 +1,6 @@
 # belprise 3.3 — plan d'action : parcours de l'administration, clôture des révisions, vues vignettes
 
-> Statut : **décisions du 23 décembre 2026**. P0 et P1 réalisées (maquette validée) ; P2 à suivre.
+> Statut : **décisions du 23 décembre 2026**. P0 à P2 réalisées (maquette validée) ; P3 en cours.
 > Point de départ : 3.2.0 publiée (commit `4309d49`). Version visée : **3.3.0** (aucune réinstallation ni opération manuelle).
 > Référence : [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md) §5.1, §5.3, §5.5, §5.7, §5.7 bis, §5.11, §6, §10.6.
 
@@ -39,7 +39,7 @@ L'administration **se parcourt plus vite et plus simplement** (client → projet
 
 ### P2 — Révisions
 
-- Clôture des révisions (Q-33-1) : données, routes (refus côté serveur de toute révision, réponse ou validation d'un client sur une vidéo close), page client, administration, journal d'activité.
+- Clôture des révisions (Q-33-1) : données, routes (refus côté serveur, avec le message « Les révisions de cette vidéo sont closes. », de toute lecture ou écriture de révision et de toute validation d'un client sur une vidéo close ; le téléchargement reste), page client, administration.
 - Page Révisions : filtre « À faire » par défaut (Q-33-5).
 
 ### P3 — Listes

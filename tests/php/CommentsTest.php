@@ -334,13 +334,13 @@ final class CommentsTest extends AppTestCase
         $this->comment(['parentId' => $comment['id'], 'text' => 'Précision']);
         $this->api('POST', '/api/admin/versions/' . $this->version['id'] . '/comments', ['text' => 'Admin', 'frameIn' => 3], 201);
 
-        $feedback = $this->api('GET', '/api/admin/feedback');
+        $feedback = $this->api('GET', '/api/admin/feedback?status=unread');
         self::assertCount(2, $feedback, 'client comment and reply, not the admin comment');
         self::assertSame('01:00:00:20 → 01:00:01:05', $feedback[1]['timecode']);
         self::assertTrue($feedback[0]['isReply']);
         self::assertSame(1001, $feedback[0]['videoNumber']);
 
         $this->api('POST', '/api/admin/versions/' . $this->version['id'] . '/comments/read');
-        self::assertSame([], $this->api('GET', '/api/admin/feedback'));
+        self::assertSame([], $this->api('GET', '/api/admin/feedback?status=unread'));
     }
 }

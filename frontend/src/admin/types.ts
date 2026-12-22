@@ -52,6 +52,8 @@ export interface Video {
   tags: string[];
   downloadAllowed: boolean;
   archived: boolean;
+  /** Revisions closed (§5.5): the client only watches */
+  reviewsClosed: boolean;
   parentArchived: boolean;
   /** Status of the latest published version */
   status: VersionStatus | null;

@@ -74,6 +74,6 @@ export interface CollectionItem {
 export type ClientBoot =
   | { page: 'space'; client: ClientBrand; projects: SpaceProject[]; library: LibraryVideo[] }
   | { page: 'library'; client: ClientBrand; project: { name: string }; video: VideoInfo; versions: PublicVersion[]; archivedAt: string }
-  | { page: 'review'; client: ClientBrand; project: { name: string }; video: VideoInfo; versions: PublicVersion[]; csrf: string }
+  | { page: 'review'; client: ClientBrand; project: { name: string }; video: VideoInfo; versions: PublicVersion[]; csrf?: string; reviewsClosed?: boolean }
   | { page: 'view'; client: ClientBrand; video: VideoInfo; versions: PublicVersion[] }
   | { page: 'collection'; client: ClientBrand; collection: { title: string; introduction: string }; videos: CollectionItem[] };

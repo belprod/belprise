@@ -395,6 +395,16 @@
   opacity: 0.9;
 }
 
+.btn--on {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+
+.btn--on:hover {
+  background: var(--text-soft);
+}
+
 .btn--small {
   min-height: 36px;
   padding: 0 14px;

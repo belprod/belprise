@@ -85,6 +85,14 @@ final class Videos
             ->execute([$title, $downloadAllowed ? 1 : 0, $id]);
     }
 
+    /** Revisions closed (§5.5): the client only watches; null reopens them. */
+    public function setReviewsClosed(int $id, bool $closed): void
+    {
+        $value = $closed ? "COALESCE(reviews_closed_at, datetime('now'))" : 'NULL';
+        $this->db->prepare('UPDATE videos SET reviews_closed_at = ' . $value . ", updated_at = datetime('now') WHERE id = ?")
+            ->execute([$id]);
+    }
+
     public function setArchived(int $id, bool $archived): void
     {
         $value = $archived ? "COALESCE(archived_at, datetime('now'))" : 'NULL';

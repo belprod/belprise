@@ -24,7 +24,7 @@
     {#if boot.page === 'space'}
       <SpacePage {client} projects={boot.projects} library={boot.library} />
     {:else if boot.page === 'review'}
-      <ReviewPage {client} project={boot.project} video={boot.video} versions={boot.versions} csrf={boot.csrf} />
+      <ReviewPage {client} project={boot.project} video={boot.video} versions={boot.versions} csrf={boot.csrf} reviewsClosed={boot.reviewsClosed ?? false} />
     {:else if boot.page === 'library'}
       <LibraryPage project={boot.project} video={boot.video} versions={boot.versions} archivedAt={boot.archivedAt} />
     {:else if boot.page === 'collection'}

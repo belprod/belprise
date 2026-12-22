@@ -88,6 +88,17 @@
     }
   }
 
+  let closing = $state(false);
+  async function setReviewsClosed(reviewsClosed: boolean): Promise<void> {
+    if (video === null) return;
+    closing = true;
+    try {
+      fill(await api<Video>('PATCH', `/api/admin/videos/${video.id}`, { reviewsClosed }));
+    } finally {
+      closing = false;
+    }
+  }
+
   async function setArchived(archived: boolean): Promise<void> {
     if (video === null) return;
     fill(await api<Video>('PATCH', `/api/admin/videos/${video.id}`, { archived }));
@@ -123,7 +134,26 @@
     eyebrow={video ? `N° ${video.number} · ${video.clientName}${video.archived ? ' · archivée' : ''}` : 'Vidéos'}
     title={video ? video.title : 'Nouvelle vidéo'}
     back={video ? { href: `/admin/projects/${video.projectId}`, label: video.projectName } : { href: '/admin/videos', label: 'Vidéos' }}
-  />
+  >
+    {#snippet actions()}
+      {#if video && !video.archived && !readOnly()}
+        <button
+          class={['btn', { 'btn--on': video.reviewsClosed }]}
+          type="button"
+          aria-pressed={video.reviewsClosed}
+          disabled={closing}
+          title={video.reviewsClosed ? 'Le client peut de nouveau écrire des révisions et valider.' : 'Le client ne voit plus que la vidéo : ni outils de révision, ni anciennes révisions, ni validation.'}
+          onclick={() => setReviewsClosed(!video!.reviewsClosed)}
+        >
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="6" width="9" height="6.5" rx="1.5" /><path d={video.reviewsClosed ? 'M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6' : 'M4.5 6V4.5a2.5 2.5 0 0 1 4.9-.7'} /></svg>
+          {video.reviewsClosed ? 'Rouvrir les révisions' : 'Clore les révisions'}
+        </button>
+      {/if}
+    {/snippet}
+  </PageHead>
+  {#if video?.reviewsClosed}
+    <p class="notice">Révisions closes : le client ne voit plus que la vidéo (et le téléchargement s’il est autorisé). L’équipe garde tout ici.</p>
+  {/if}
 
   {#if video}
     {#key versionsKey}<ReviewPlayer {video} />{/key}

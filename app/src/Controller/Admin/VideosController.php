@@ -118,6 +118,9 @@ final class VideosController
             if ($input->has('tags')) {
                 $services->tags()->sync($id, $input->stringList('tags', 'Tags', self::MAX_TAGS, self::MAX_TAG_LENGTH));
             }
+            if ($input->has('reviewsClosed')) {
+                $services->videos()->setReviewsClosed($id, $input->bool('reviewsClosed', 'Révisions closes'));
+            }
         });
         // Archiving is not a flag: it keeps one version and deletes the rest (§5.13).
         if ($input->has('archived')) {

@@ -174,6 +174,10 @@ final class ClientReviewController
         if ($reviewing && $video['archived_at'] !== null) {
             throw HttpException::notFound();
         }
+        // Revisions closed by the team (§5.5): nothing to read or write, the download stays.
+        if ($reviewing && $video['reviews_closed_at'] !== null) {
+            throw new HttpException(403, 'Les révisions de cette vidéo sont closes.');
+        }
 
         return [$link, $video];
     }

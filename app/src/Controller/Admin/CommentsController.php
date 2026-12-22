@@ -104,16 +104,16 @@ final class CommentsController
 
     /**
      * "Révisions" and comment search (§5.7). Query: q (free text),
-     * status (unread by default, todo, done, all), client, project, tag,
+     * status (todo by default, unread, done, refused, all), client, project, tag,
      * from / to (local dates).
      */
     public function feedback(Request $request): Response
     {
-        $status = $request->queryString('status') ?? 'unread';
+        $status = $request->queryString('status') ?? 'todo';
         $from = self::date($request->queryString('from'));
         $to = self::date($request->queryString('to'));
         $rows = $this->services->comments()->search([
-            'status' => in_array($status, ['unread', 'todo', 'done', 'refused', 'all'], true) ? $status : 'unread',
+            'status' => in_array($status, ['unread', 'todo', 'done', 'refused', 'all'], true) ? $status : 'todo',
             'client' => self::id($request->queryString('client')),
             'project' => self::id($request->queryString('project')),
             'tag' => ($tag = trim((string) $request->queryString('tag'))) === '' ? null : $tag,

@@ -289,8 +289,13 @@ final class PublicController
             } elseif ($link['type'] === 'client') {
                 // Every published version, newest first (§5.1).
                 $boot['project'] = ['name' => $video['project_name']];
-                $boot['csrf'] = $this->services->linkAccess()->csrfToken($link);
                 $boot['versions'] = array_map(fn (array $v) => $this->version($v, true), $published);
+                if ($video['reviews_closed_at'] !== null) {
+                    // Revisions closed (§5.5): the video only, no revision, no validation.
+                    $boot['reviewsClosed'] = true;
+                } else {
+                    $boot['csrf'] = $this->services->linkAccess()->csrfToken($link);
+                }
             } else {
                 // Latest approved version, else latest published; nothing else (§5.2).
                 $approved = array_values(array_filter($published, static fn (array $v): bool => $v['status'] === 'approved'));

@@ -89,6 +89,7 @@ final class Presenter
             'tags' => $row['tags'],
             'downloadAllowed' => (int) $row['download_allowed'] === 1,
             'archived' => $row['archived_at'] !== null,
+            'reviewsClosed' => ($row['reviews_closed_at'] ?? null) !== null,
             'parentArchived' => $row['project_archived_at'] !== null || $row['client_archived_at'] !== null,
             // Status shown in lists: the latest published version's (§5.4).
             'status' => $row['status'] ?? null,

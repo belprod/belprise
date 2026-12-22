@@ -182,7 +182,8 @@ final class PilotageTest extends AppTestCase
         $this->clientComment($ref, $csrf, $version['id'], ['frameIn' => 20, 'text' => 'Logo trop tôt']);
         $this->api('PATCH', '/api/admin/comments/' . $first['id'], ['status' => 'done']);
 
-        self::assertCount(2, $this->api('GET', '/api/admin/feedback'), 'unread by default');
+        self::assertCount(2, $this->api('GET', '/api/admin/feedback?status=unread'));
+        self::assertSame(['Logo trop tôt'], array_column($this->api('GET', '/api/admin/feedback'), 'text'), 'to do by default (3.3)');
         self::assertSame(['L’étalonnage est froid'], array_column($this->api('GET', '/api/admin/feedback?q=etalonnage&status=all'), 'text'), 'accent-insensitive');
         self::assertSame(['Logo trop tôt'], array_column($this->api('GET', '/api/admin/feedback?status=todo'), 'text'));
         self::assertSame(['L’étalonnage est froid'], array_column($this->api('GET', '/api/admin/feedback?status=done'), 'text'));

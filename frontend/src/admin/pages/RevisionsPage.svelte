@@ -36,7 +36,7 @@
   let clientId = $state('');
   let projectId = $state('');
   let tag = $state('');
-  let status = $state('unread');
+  let status = $state('todo');
   let from = $state('');
   let to = $state('');
 
@@ -74,7 +74,7 @@
   });
 
   const reviewUrl = (f: Feedback): string => `/admin/videos/${f.videoId}?version=${f.versionId}&comment=${f.id}`;
-  const filtered = $derived(q.trim() !== '' || clientId !== '' || projectId !== '' || tag !== '' || status !== 'unread' || from !== '' || to !== '');
+  const filtered = $derived(q.trim() !== '' || clientId !== '' || projectId !== '' || tag !== '' || status !== 'todo' || from !== '' || to !== '');
 </script>
 
 <PageHead eyebrow="Révisions" title="Révisions des clients" />
@@ -101,8 +101,8 @@
   <Combobox id="feedback-tag" bind:value={tag} options={[{ value: '', label: 'Tag : tous' }, ...tags.map((name) => ({ value: name, label: name }))]} />
   <label class="visually-hidden" for="feedback-status">Statut</label>
   <select class="select" id="feedback-status" bind:value={status}>
-    <option value="unread">Statut : non lus</option>
-    <option value="todo">À faire</option>
+    <option value="todo">Statut : à faire</option>
+    <option value="unread">Non lus</option>
     <option value="done">Fait</option>
     <option value="refused">Refusé</option>
     <option value="all">Tous</option>
@@ -116,9 +116,9 @@
   <p class="loading">Chargement…</p>
 {:else if items.length === 0}
   <div class="empty">
-    <p class="empty__title">{filtered ? 'Aucun résultat' : 'Tout est lu'}</p>
+    <p class="empty__title">{filtered ? 'Aucun résultat' : 'Rien à faire'}</p>
     <p class="empty__text">
-      {filtered ? 'Aucune révision ne correspond à ces critères.' : 'Les nouvelles révisions et réponses de vos clients apparaîtront ici.'}
+      {filtered ? 'Aucune révision ne correspond à ces critères.' : 'Les révisions à faire de vos clients apparaîtront ici.'}
     </p>
   </div>
 {:else}
