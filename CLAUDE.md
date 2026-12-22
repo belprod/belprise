@@ -3,10 +3,10 @@
 > Le produit s'appelle **belprise** (anciennement Belvue, domaine pris). Dans tout ce que voient les utilisateurs : « belprise » (logo « belprise. », « Belprise » en début de phrase). Jusqu'à la 2.x, le code s'appelait `Belvue` ; depuis la V3 il s'appelle aussi `Belprise` (espace de noms, cookies, base `belprise.sqlite`).
 
 Logiciel de revue vidéo de belprod (façon frame.io / Vimeo), **à code source disponible (PolyForm Shield) et auto-hébergé** depuis la V3 : chaque installation a un super-administrateur qui crée ses organisations ; chaque organisation a un seul administrateur et son équipe. Pas de bêta ni de forfaits.
-**Source de vérité : [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md)** (version 3.1). Les points marqués « [À décider] » prennent la proposition indiquée tant qu'ils ne sont pas tranchés. En cas de doute ou de contradiction, le cahier des charges l'emporte ; s'il est muet, demander avant d'inventer.
+**Source de vérité : [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md)** (version 3.2). Les points marqués « [À décider] » prennent la proposition indiquée tant qu'ils ne sont pas tranchés. En cas de doute ou de contradiction, le cahier des charges l'emporte ; s'il est muet, demander avant d'inventer.
 
 ## Méthode de travail
-- On avance **phase par phase** : V1 et V2 sont livrées (plans dans `interne/`, hors dépôt public), la V3 aussi ([PLAN_V3.md](PLAN_V3.md)) ; **3.1 (transferts de fichiers) dans [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md)**. À la fin de chaque phase :
+- On avance **phase par phase** : V1 et V2 sont livrées (plans dans `interne/`, hors dépôt public), la V3 aussi ([PLAN_V3.md](PLAN_V3.md)) ; 3.1 (transferts de fichiers, [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md)) aussi ; **3.2 (avis des révisions, marqueurs Premiere, menu sur téléphone) dans [PLAN_3_2.md](PLAN_3_2.md)**. À la fin de chaque phase :
   - lancer les tests ;
   - faire une démonstration rapide de ce qui marche ;
   - faire un commit Git local ;
@@ -104,11 +104,12 @@ Mettre ce tableau à jour si une commande change.
 
 ## Tests obligatoires
 - Conversion des timecodes : toutes les cadences du cahier des charges, y compris le drop-frame.
-- Génération de l'EDL : comparaison avec un fichier de référence.
+- Génération de l'EDL et du XML pour Premiere : comparaison avec un fichier de référence.
 - Parsing des URL et des clés.
 - Signature et expiration des URL médias.
 - Upload découpé : reprise, morceau en double, empreinte invalide.
 - Contrôle d'accès de chaque route API (admin / client / visualisation / anonyme), et en V2 pour chaque rôle, pour un utilisateur d'une autre organisation et pour le super-administrateur.
 - Quotas, archivage, déclassement et suppression d'organisation : avec une horloge simulée (J0, J+29, J+30), sans jamais supprimer plus que prévu.
 - 3.1 (transferts) : expiration avec horloge simulée (J0, J+29, J+30, prolongation à J+28), page « Ce lien a expiré » contre 404 neutre, ZIP à la volée (ZIP64, noms accentués), en-têtes `attachment` / `nosniff`, noms de fichiers piégés, compteur de téléchargements (reprise non comptée), préparation de la vidéo de fond avec un faux FFmpeg, choix des e-mails, refus de tout envoi en mode démo.
+- 3.2 : avis par e-mail des révisions avec horloge simulée (au plus un par heure, un par jour à 8 h, rien pour l'équipe, une autre organisation ou la démo).
 - V3 : mot de passe oublié (réponse identique, limitation, lien unique d'une heure), codes de secours, un seul administrateur et transfert du rôle, file d'encodage serveur avec un faux FFmpeg (réussite, échec, coupure, verrou), refus de tout envoi en mode démo, remise à zéro de la démo (horloge simulée).

@@ -1,7 +1,8 @@
 # belprise — Cahier des charges
 
 > Logiciel de revue vidéo créé par **belprod**, à code source disponible, que chacun installe sur son serveur.
-> Version 3.1 du cahier des charges — 22 décembre 2026 — statut : **validé**
+> Version 3.2 du cahier des charges — 22 décembre 2026 — statut : **en attente de validation**
+> 3.2 (produit 3.2) : **avis par e-mail des révisions** des clients, regroupés par heure ou par jour (§5.14) ; **export des marqueurs pour Premiere Pro** en XML (§5.6) ; **menu repliable sur téléphone** dans l'administration (§5.7). Plan : [PLAN_3_2.md](PLAN_3_2.md).
 > 3.1 (produit 3.1) : **transferts de fichiers** (§5.18) : envoi de fichiers lourds par un lien qui expire au bout de 30 jours (« Repartir sur 30 jours » possible), page de téléchargement personnalisée par organisation (couleur, image ou vidéo de fond, liens), page « Ce lien a expiré », e-mails au choix de chacun. Plan : [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md).
 > 3.0 (produit 3.0) : belprise devient un **logiciel auto-hébergé, publié sur GitHub** sous licence PolyForm Shield (§5.17) ; la bêta et les forfaits nommés disparaissent (quota libre par organisation, §5.12) ; **un seul administrateur par organisation** (§2.2) ; **« Mot de passe oublié ? »** en libre-service et codes de secours de la double authentification (§5.10) ; **encodage des versions de lecture dans le navigateur ou sur le serveur** (FFmpeg facultatif, §5.7 bis) ; assistant d'installation et image Docker (§7.2) ; site vitrine du projet (§5.15) ; démo publique remise à zéro toutes les 6 h (§5.16). Nouveau départ : pas de reprise des données 2.x. Plan : [PLAN_V3.md](PLAN_V3.md).
 > 2.3 (produit 2.1.1) : **une seule version de lecture, 720p à 3 Mbit/s**, toujours encodée dans le navigateur (essai d'encodage sur le serveur o2switch : limité à un processeur par compte, abandonné) ; import présenté en deux étapes, « Envoi » puis « Optimisation », avec une seule barre de progression (§5.7 bis).
@@ -226,11 +227,12 @@ L'application doit avoir son propre hôte, distinct de tout site indexable : ell
 - Sur chaque version : export des révisions en **marqueurs EDL CMX3600**, fichier `{n°}_{titre}_V{x}_marqueurs.edl`, pour l'**import de marqueurs de DaVinci Resolve**.
 - Chaque marqueur porte le timecode source, une durée (plage) et le texte `{Auteur} : {révision}`, avec la couleur du statut : jaune « À faire », vert « Fait », **rouge « Refusé »**. **[À décider — Q2]** (proposé et réalisé : rouge, exporté).
 - Filtre : toutes les révisions / seulement « À faire ».
-- Premiere Pro n'importe pas de marqueurs EDL : un export dédié reste hors périmètre (§9).
+- **Premiere Pro (3.2)** : Premiere n'importe pas les marqueurs d'une EDL (essai du 22 décembre 2026). Un second export, `{n°}_{titre}_V{x}_marqueurs.xml`, au format **XML Final Cut Pro 7** que Premiere importe, porte les mêmes marqueurs : timecode, durée (plage), texte `{Auteur} : {révision}` précédé du statut (« [À faire] », « [Fait] », « [Refusé] »). Même filtre. Les couleurs ne sont pas garanties à l'import. Réservé à l'équipe, comme l'EDL.
 
 ### 5.7 Administration d'une organisation
 
 **Menu de gauche** : logo de l'organisation en haut ; en bas, la signature « **belprise. · propulsé par belprod** » avec un lien vers belprod.fr.
+**Sur téléphone (3.2)**, sous 900 px de large : une barre avec le logo, le badge des révisions non lues et un bouton « Menu » ; le menu s'ouvre par-dessus le contenu et se referme après un choix, avec Échap ou en touchant à côté. Accessible au clavier et aux lecteurs d'écran.
 
 **Tableau de bord** (page d'accueil)
 - Compteurs : **clients**, **projets** et **vidéos** (hors archives) ; stockage utilisé / quota ; révisions à faire.
@@ -251,7 +253,7 @@ L'application doit avoir son propre hôte, distinct de tout site indexable : ell
 **Vidéos**
 - Création : titre, projet, tags, téléchargement autorisé (oui par défaut).
 - Liens Client et Visualisation : copier, mot de passe, expiration, désactiver, régénérer.
-- Page de revue côté organisation : même interface que le client, avec en plus les réponses signées, les statuts À faire / Fait / Refusé, la suppression de révisions, le statut de la version, la publication, l'export EDL.
+- Page de revue côté organisation : même interface que le client, avec en plus les réponses signées, les statuts À faire / Fait / Refusé, la suppression de révisions, le statut de la version, la publication, l'export EDL et l'export Premiere (XML).
 - **Archivage** (§5.13).
 
 **Versions** — ajout (numéro suivant automatique), statut « En cours » à l'import puis publication manuelle, suppression avec confirmation.
@@ -374,6 +376,7 @@ La purge ne supprime jamais plus que le nécessaire, est journalisée, et dispos
 - Envoyés par le serveur de l'hébergeur (fonction `mail()` de PHP, sans dépendance externe), au nom de belprise, avec l'expéditeur choisi à l'installation.
 - Messages : invitation, mot de passe oublié et réinitialisation, déclassement et rappels, purge effectuée, suppression d'organisation (demande, rappels, exécution), e-mail de test de l'assistant d'installation.
 - **Transferts (3.1)**, à l'auteur et sur ses propres transferts, **chacun choisissant dans « Mon compte → E-mails »** ce qu'il reçoit : premier téléchargement (oui par défaut) ; chaque nouveau téléchargement, regroupés au plus une fois par heure et par transfert (non) ; rappel 3 jours avant l'échéance si le transfert n'a jamais été téléchargé (oui) ; rappel 3 jours avant l'échéance dans tous les cas (non) ; transfert expiré et fichiers effacés (non). Ils mènent à la fiche dans l'administration, jamais au lien de transfert.
+- **Révisions des clients (3.2)**, choisies par chacun dans « Mon compte → E-mails » : quand un client écrit une révision ou une réponse, ou valide une version, un e-mail regroupé par vidéo (nombre de révisions, réponses et validations, extrait des trois premières révisions). Rythme : **toutes les heures** (par défaut), une fois par jour (premier passage après 8 h, heure de Paris) ou jamais. Actif par défaut pour l'Administrateur et les Éditeurs, désactivé pour les Lecteurs **[À décider — Q-32-1, Q-32-2, Q-32-3, Q-32-4]**. Ce que fait l'équipe ne déclenche rien. L'e-mail mène à la page de la vidéo dans l'administration, jamais à un lien client ; activer l'avis ne rattrape pas le passé. Aucun e-mail en mode démo.
 - En français, texte et HTML simple, **sans image distante ni pixel de suivi**.
 - Domaine d'envoi configuré avec SPF et DKIM.
 
@@ -593,7 +596,7 @@ belprise/
 - `comments` — les révisions (id, version_id, parent_id, auteur_nom, auteur_jeton_hash, est_admin, frame_in, frame_out NULL, texte, statut `todo|done|refused`, lu, dates, supprimé_le)
 - `transfers` (3.1 : id, organization_id, auteur_id, titre, message, état `uploading|active|disabled|expired|deleted`, taille_totale, téléchargements, premier_téléchargement_le, dernier_téléchargement_le, créé_le, envoyé_le, expire_le, prolongé_le, effacé_le), `transfer_files` (id, transfer_id, chemin_affiché, nom_stockage, type_mime, taille, empreinte, téléchargements, dernier_téléchargement_le) ; `links` reçoit le type `transfer`
 - `transfer_pages` (organization_id, logo, couleurs, type_de_fond `color|image|video`, fichier_de_fond, image_fixe, état_préparation, texte_accueil), `transfer_page_links` (id, organization_id, type, adresse, libellé, position)
-- `notification_settings` (user_id, type, actif) : les e-mails choisis par chacun (§5.14)
+- `notification_settings` (user_id, type, actif) : les e-mails choisis par chacun (§5.14) ; en 3.2, le réglage `revisions` prend un rythme (`hourly|daily|off`) et chaque utilisateur garde la dernière activité qui lui a été signalée (la table `activity` sert de source, sans file d'attente)
 - `uploads`, `login_attempts`, `settings` (dont le mode d'encodage et la dernière version connue)
 
 Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'affichage.
@@ -636,7 +639,7 @@ Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'af
 
 ---
 
-## 9. Hors périmètre de la V3 et de la 3.1
+## 9. Hors périmètre (jusqu'à la 3.2)
 
 - Filigrane ; plusieurs qualités de lecture (une seule, 720p à 3 Mbit/s).
 - Masters `.mkv` / VP9.
@@ -646,12 +649,12 @@ Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'af
 - Reprise des données d'une installation 2.x.
 - Mise à jour depuis l'interface web (elle se fait en une commande, ou par une nouvelle image Docker).
 - Envoi de fichiers dans la démo publique.
-- Dessin et annotation sur l'image.
+- Dessin et annotation sur l'image (si un jour : équipe seulement).
 - Comparaison de versions côte à côte.
 - Statistiques de visionnage.
-- Export de marqueurs pour Premiere (XML ou CSV), export PDF des révisions.
+- Export CSV des marqueurs ; version imprimable ou export PDF des révisions (si un jour : équipe seulement).
 - Interface en plusieurs langues (français uniquement).
-- Notifications par e-mail des nouvelles révisions (seuls les e-mails du §5.14 sont prévus).
+- E-mails aux clients (ils n'ont ni compte ni adresse connue) ; avis par e-mail de ce que fait l'équipe ou des nouvelles versions.
 - **Transferts** (§5.18) : dépôt de fichiers par le destinataire ; durée choisie à la création ; envoi du lien par e-mail depuis belprise ; aperçu des fichiers ; personnalisation par transfert ; vidéo de fond avec son ; statistiques par personne, adresse IP ou pays ; chiffrement de bout en bout, antivirus ; conversion d'un transfert en vidéo de revue ; API publique.
 
 ---
@@ -704,6 +707,12 @@ Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'af
 33. Le nombre de téléchargements s'affiche par transfert et par fichier ; une reprise ne compte pas deux fois ; chaque utilisateur ne reçoit que les e-mails qu'il a choisis.
 34. Chaque route des transferts est couverte par les tests d'accès (rôles, autre organisation, super-administrateur, sans session) ; la démo refuse tout envoi.
 
+### 10.5 Critères 3.2
+
+35. Quand un client écrit deux révisions et valide une version, chaque Administrateur et Éditeur qui l'a gardé actif reçoit un seul e-mail dans l'heure, qui les résume et mène à la page de la vidéo ; rien pour ce que fait l'équipe, rien pour une autre organisation, rien en mode démo ; au rythme « une fois par jour », un seul e-mail par jour (tests avec horloge simulée).
+36. L'export Premiere (XML) d'une version s'importe dans Premiere Pro avec les marqueurs placés au bon timecode, texte compris (essai réel, en 25 et 23,976 i/s) ; le fichier généré correspond au fichier de référence (tests).
+37. Sur un téléphone, l'administration montre son contenu dès le haut de l'écran ; le menu s'ouvre et se ferme au doigt et au clavier.
+
 ---
 
 ## 11. Points ouverts
@@ -730,12 +739,12 @@ Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'af
 | Q15 | Purge : ordre des vidéos archivées ? | **Décidé** : archivées en premier |
 | Q16 | Domaines ? | **Révisé (3.0)** : `belprise.fr` (vitrine du projet), `demo.belprise.fr` (démo), `app.belprise.fr` (installation de belprod) |
 
-Les décisions des transferts (Q-T1 à Q-T16, 3.1) sont dans [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md).
+Les décisions des transferts (Q-T1 à Q-T16, 3.1) sont dans [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md) ; celles de la 3.2 (Q-V4-1 à Q-V4-6, Q-32-1 à Q-32-4) dans [PLAN_3_2.md](PLAN_3_2.md).
 
 Les décisions de la V3 (D1 à D14 : licence, GitHub, nom interne, double authentification, mot de passe oublié, encodage, formats, avis de version, langue, quota, nouveau départ, démo, organisations, réglage de l'encodage) sont détaillées dans [PLAN_V3.md](PLAN_V3.md).
 
 **Autres points**
-- Validation du format EDL dans Resolve par un essai réel (critère 5).
+- Validation du format EDL dans Resolve par un essai réel (critère 5), et du XML dans Premiere Pro (critère 36).
 - Modèles de textes légaux (mentions, confidentialité) fournis aux exploitants ; textes du site vitrine et de la démo.
 - Compte GitHub du projet (P4).
 - Sous-domaine `demo.belprise.fr` sur o2switch (P6).
