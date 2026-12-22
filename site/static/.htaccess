@@ -28,3 +28,8 @@ ErrorDocument 404 /404.html
     # Hidden files (.htaccess…) are never served.
     RewriteRule (^|/)\. - [R=404,L]
 </IfModule>
+
+# Text compression when the host has mod_deflate.
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/plain text/javascript application/javascript application/json image/svg+xml
+</IfModule>

@@ -40,6 +40,11 @@ ErrorDocument 403 /index.php
     </If>
 </IfModule>
 
+# Text compression when the host has mod_deflate (videos and images are never compressed again).
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/plain text/javascript application/javascript application/json image/svg+xml
+</IfModule>
+
 # No request body above 48 MB (upload chunks are 32 MB).
 LimitRequestBody 50331648
 

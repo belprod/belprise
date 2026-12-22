@@ -1483,6 +1483,29 @@ a {
 .demo__input--focus { stroke: var(--accent); }
 .demo__cursor { fill: #fff; stroke: #0a0a0b; stroke-width: 1.2; stroke-linejoin: round; }
 
+/* The loop can be paused (WCAG 2.2.2): a checkbox, no script; hovering pauses it too. */
+.demo:has(.demo__pause-input:checked) .demo__svg *,
+.demo__svg:hover * {
+  animation-play-state: paused;
+}
+
+.demo__pause {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.demo__pause-input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
 /* The loop. Scaled elements keep their own box as reference. */
 .d-scene { animation: d-scene 16s linear infinite; }
 .d-progress, .d-range { transform-box: fill-box; transform-origin: left center; }

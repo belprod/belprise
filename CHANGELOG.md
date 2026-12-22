@@ -4,6 +4,13 @@ Les nouveautés de chaque version de belprise. Les numéros suivent [SemVer](htt
 
 ## 3.0.2
 
+- **Lien Visualisation** : le lecteur, commandes comprises, tient toujours dans la fenêtre, sans défilement.
+- **Lecture** : sous Chrome, Firefox et Android, la vidéo n'est plus téléchargée avant le premier appui sur lecture (données mobiles épargnées) ; bibliothèque de lecture allégée (200 Ko de moins).
+- **Téléphone** : boutons et marqueurs de la page de revue agrandis au doigt (44 px) ; collection lisible en paysage.
+- **Clavier et lecteurs d'écran** : Espace active le bouton du lecteur qui a le focus ; le focus reste en place après Répondre, Modifier, Supprimer, Refuser et quand on réordonne une collection ; marqueurs visibles au focus ; touches Début, Fin et Page sur la barre de temps ; annonces de chargement et d'enregistrement ; liste de choix et compteur de non-lus mieux décrits.
+- **Messages** : plus aucune erreur technique ou en anglais dans l'administration ; message clair si aucun projet n'est choisi avant de déposer des fichiers ; les messages du formulaire de révision ne s'effacent plus tout seuls.
+- Compression des fichiers texte quand l'hébergeur a `mod_deflate`.
+- Site : l'animation de la page d'accueil peut être mise en pause.
 - Bibliothèques à jour : mediabunny 1.66 (versions de lecture préparées dans le navigateur), hls.js 1.7.5 (lecture), Svelte 5.63.
 
 ## 3.0.1 — 15 novembre 2026
