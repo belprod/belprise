@@ -88,7 +88,7 @@
         <a class="btn btn--small" href="/api/admin/versions/{selected.id}/edl" download>tous</a>
         <a class="btn btn--small" href="/api/admin/versions/{selected.id}/edl?filter=todo" download>à faire</a>
       </span>
-      <span class="edl" title="Séquence avec les marqueurs, à importer dans Premiere Pro (Fichier → Importer)">
+      <span class="edl" title="Dans Premiere Pro : Fichier → Importer, puis cocher Marqueurs → « Copier-coller inclut les marqueurs de séquence », copier le plan noir « belprise — révisions » et le coller au début de votre séquence ; les marqueurs suivent.">
         Premiere (XML) :
         <a class="btn btn--small" href="/api/admin/versions/{selected.id}/premiere" download>tous</a>
         <a class="btn btn--small" href="/api/admin/versions/{selected.id}/premiere?filter=todo" download>à faire</a>

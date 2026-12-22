@@ -30,7 +30,30 @@
 						<pixelaspectratio>square</pixelaspectratio>
 					</samplecharacteristics>
 				</format>
-				<track/>
+				<track>
+					<generatoritem id="belprise-revisions">
+						<name>belprise — révisions</name>
+						<duration>1500</duration>
+						<rate>
+							<timebase>25</timebase>
+							<ntsc>FALSE</ntsc>
+						</rate>
+						<start>0</start>
+						<end>1500</end>
+						<in>0</in>
+						<out>1500</out>
+						<enabled>TRUE</enabled>
+						<anamorphic>FALSE</anamorphic>
+						<alphatype>black</alphatype>
+						<effect>
+							<name>Slug</name>
+							<effectid>Slug</effectid>
+							<effectcategory>Matte</effectcategory>
+							<effecttype>generator</effecttype>
+							<mediatype>video</mediatype>
+						</effect>
+					</generatoritem>
+				</track>
 			</video>
 			<audio>
 				<track/>

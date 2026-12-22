@@ -12,13 +12,17 @@ use Belprise\Timecode;
  * markers from an EDL.
  *
  * The sequence has the version's frame rate, size, duration and start
- * timecode, no clips, and one marker per comment. Marker positions are
+ * timecode, one black clip ("Slug") spanning it on V1, and one marker per
+ * comment. Premiere cannot add markers to an open sequence: with Markers >
+ * "Copy Paste Includes Sequence Markers", copying the black clip into the
+ * editor's sequence carries the markers along. Marker positions are
  * frames from the start of the sequence; an instant has out = -1. The status
  * is written in the text, colours being unreliable across Premiere versions.
  */
 final class MarkerXml
 {
     public const STATUS = ['todo' => 'À faire', 'done' => 'Fait', 'refused' => 'Refusé'];
+    public const CLIP = 'belprise — révisions';
     private const MAX_NAME = 120;
     private const MAX_COMMENT = 2000;
 
@@ -67,7 +71,27 @@ final class MarkerXml
         $x[] = "\t\t\t\t\t\t<pixelaspectratio>square</pixelaspectratio>";
         $x[] = "\t\t\t\t\t</samplecharacteristics>";
         $x[] = "\t\t\t\t</format>";
-        $x[] = "\t\t\t\t<track/>";
+        $x[] = "\t\t\t\t<track>";
+        $x[] = "\t\t\t\t\t<generatoritem id=\"belprise-revisions\">";
+        $x[] = "\t\t\t\t\t\t<name>" . self::CLIP . '</name>';
+        $x[] = "\t\t\t\t\t\t<duration>" . $duration . '</duration>';
+        $x[] = "\t\t\t\t\t\t" . $rateAt("\t\t\t\t\t\t");
+        $x[] = "\t\t\t\t\t\t<start>0</start>";
+        $x[] = "\t\t\t\t\t\t<end>" . $duration . '</end>';
+        $x[] = "\t\t\t\t\t\t<in>0</in>";
+        $x[] = "\t\t\t\t\t\t<out>" . $duration . '</out>';
+        $x[] = "\t\t\t\t\t\t<enabled>TRUE</enabled>";
+        $x[] = "\t\t\t\t\t\t<anamorphic>FALSE</anamorphic>";
+        $x[] = "\t\t\t\t\t\t<alphatype>black</alphatype>";
+        $x[] = "\t\t\t\t\t\t<effect>";
+        $x[] = "\t\t\t\t\t\t\t<name>Slug</name>";
+        $x[] = "\t\t\t\t\t\t\t<effectid>Slug</effectid>";
+        $x[] = "\t\t\t\t\t\t\t<effectcategory>Matte</effectcategory>";
+        $x[] = "\t\t\t\t\t\t\t<effecttype>generator</effecttype>";
+        $x[] = "\t\t\t\t\t\t\t<mediatype>video</mediatype>";
+        $x[] = "\t\t\t\t\t\t</effect>";
+        $x[] = "\t\t\t\t\t</generatoritem>";
+        $x[] = "\t\t\t\t</track>";
         $x[] = "\t\t\t</video>";
         $x[] = "\t\t\t<audio>";
         $x[] = "\t\t\t\t<track/>";

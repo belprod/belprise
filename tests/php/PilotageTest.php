@@ -137,6 +137,8 @@ final class PilotageTest extends AppTestCase
         self::assertNotFalse($doc);
         self::assertSame('01:00:00:00', (string) $doc->sequence->timecode->string);
         self::assertSame('1500', (string) $doc->sequence->duration);
+        $clip = $doc->sequence->media->video->track->generatoritem;
+        self::assertSame(['belprise — révisions', '0', '1500', 'Slug'], [(string) $clip->name, (string) $clip->start, (string) $clip->end, (string) $clip->effect->effectid]);
         self::assertSame(['[À faire] Claire Martin : Point', '[Fait] Claire Martin : Plage'], array_map('strval', $doc->xpath('//marker/name')));
         self::assertSame(['110', '525'], array_map('strval', $doc->xpath('//marker/in')));
         self::assertSame(['-1', '687'], array_map('strval', $doc->xpath('//marker/out')));

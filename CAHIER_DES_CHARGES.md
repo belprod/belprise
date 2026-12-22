@@ -228,6 +228,7 @@ L'application doit avoir son propre hôte, distinct de tout site indexable : ell
 - Chaque marqueur porte le timecode source, une durée (plage) et le texte `{Auteur} : {révision}`, avec la couleur du statut : jaune « À faire », vert « Fait », **rouge « Refusé »**. **[À décider — Q2]** (proposé et réalisé : rouge, exporté).
 - Filtre : toutes les révisions / seulement « À faire ».
 - **Premiere Pro (3.2)** : Premiere n'importe pas les marqueurs d'une EDL (essai du 22 décembre 2026). Un second export, `{n°}_{titre}_V{x}_marqueurs.xml`, au format **XML Final Cut Pro 7** que Premiere importe, porte les mêmes marqueurs : timecode, durée (plage), texte `{Auteur} : {révision}` précédé du statut (« [À faire] », « [Fait] », « [Refusé] »). Même filtre. Les couleurs ne sont pas garanties à l'import. Réservé à l'équipe, comme l'EDL.
+  Premiere ne sait pas ajouter des marqueurs à une séquence ouverte : l'import crée une nouvelle séquence, qui contient un plan noir « belprise — révisions » de toute la durée sur V1. Avec Marqueurs → « Copier-coller inclut les marqueurs de séquence », copier ce plan et le coller au début de la séquence de montage y apporte les marqueurs (essai du 22 décembre 2026) ; le plan collé se supprime ensuite. Le mode d'emploi est rappelé dans l'infobulle du bouton.
 
 ### 5.7 Administration d'une organisation
 
