@@ -43,6 +43,23 @@ final class Storage
         return 'uploads/' . $uploadId . '.part';
     }
 
+    /** Files of a transfer (§5.18): data/transfers/{organization}/{transfer}/{file}. */
+    public static function transferDir(int $organizationId, int $transferId): string
+    {
+        return 'transfers/' . $organizationId . '/' . $transferId;
+    }
+
+    public static function transferFile(int $organizationId, int $transferId, int $fileId, bool $part = false): string
+    {
+        return self::transferDir($organizationId, $transferId) . '/' . $fileId . ($part ? '.part' : '');
+    }
+
+    /** Background, logo and still image of the download page. */
+    public static function transferPageDir(int $organizationId): string
+    {
+        return 'transfers/' . $organizationId . '/page';
+    }
+
     public function freeSpace(): ?int
     {
         $free = @disk_free_space($this->dataDir);

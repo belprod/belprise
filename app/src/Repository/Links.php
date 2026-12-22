@@ -8,11 +8,12 @@ use Belprise\Security\Keys;
 use PDO;
 
 /**
- * Secret links: "space" (target: client), "client" and "view" (target: video).
+ * Secret links: "space" (target: client), "client" and "view" (target: video),
+ * "collection" and "transfer" (3.1).
  */
 final class Links
 {
-    public const TYPES = ['space', 'client', 'view', 'collection'];
+    public const TYPES = ['space', 'client', 'view', 'collection', 'transfer'];
 
     /** @param int|null $org organization of the signed-in user: only its links are found (null: public pages) */
     public function __construct(private readonly PDO $db, private readonly ?int $org = null)
@@ -30,7 +31,8 @@ final class Links
         return " AND ((type = 'space' AND target_id IN (SELECT id FROM clients WHERE organization_id = {$org}))
             OR (type IN ('client', 'view') AND target_id IN (SELECT v.id FROM videos v JOIN projects p ON p.id = v.project_id
                 JOIN clients c ON c.id = p.client_id WHERE c.organization_id = {$org}))
-            OR (type = 'collection' AND target_id IN (SELECT id FROM collections WHERE organization_id = {$org})))";
+            OR (type = 'collection' AND target_id IN (SELECT id FROM collections WHERE organization_id = {$org}))
+            OR (type = 'transfer' AND target_id IN (SELECT id FROM transfers WHERE organization_id = {$org})))";
     }
 
     /**

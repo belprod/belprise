@@ -22,10 +22,10 @@ final class AdminController
     public const ENTRY = 'src/admin/main.ts';
 
     /** Admin pages served by the single-page app (keep in sync with frontend/src/admin/sections.ts). */
-    public const SECTIONS = ['revisions', 'clients', 'projects', 'videos', 'collections', 'team', 'settings'];
+    public const SECTIONS = ['revisions', 'clients', 'projects', 'videos', 'collections', 'transfers', 'team', 'download-page', 'settings'];
 
     /** Sections with a creation page (/new) and detail pages (/{id}). */
-    public const RESOURCES = ['clients', 'projects', 'videos', 'collections'];
+    public const RESOURCES = ['clients', 'projects', 'videos', 'collections', 'transfers'];
 
     public function __construct(
         private readonly AdminAuth $auth,

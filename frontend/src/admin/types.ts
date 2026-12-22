@@ -1,7 +1,7 @@
 /** Shapes returned by the admin API (see Belprise\Controller\Admin\Presenter). */
 import type { VersionStatus } from '../lib/status';
 
-export type LinkType = 'space' | 'client' | 'view' | 'collection';
+export type LinkType = 'space' | 'client' | 'view' | 'collection' | 'transfer';
 
 export interface LinkInfo {
   id: number;
@@ -142,5 +142,57 @@ export interface Collection {
   accentColor: string;
   logoUrl: string | null;
   videos: CollectionVideo[];
+  link: LinkInfo | null;
+}
+
+/** State of a transfer (§5.18): "disabled" is an active transfer whose link is switched off. */
+export type TransferState = 'uploading' | 'active' | 'disabled' | 'expired' | 'deleted';
+
+export interface TransferSummary {
+  id: number;
+  title: string;
+  state: TransferState;
+  author: { id: number | null; name: string };
+  fileCount: number;
+  size: number;
+  bytesReceived: number;
+  downloads: number;
+  fileNames: string[];
+  createdAt: string;
+  sentAt: string | null;
+  expiresAt: string | null;
+  path: string | null;
+  hasPassword: boolean;
+}
+
+export interface TransferFile {
+  id: number;
+  path: string;
+  size: number;
+  fingerprint: string;
+  bytesReceived: number;
+  complete: boolean;
+  downloads: number;
+  lastDownloadAt: string | null;
+}
+
+export interface Transfer {
+  id: number;
+  title: string;
+  message: string;
+  state: TransferState;
+  author: { id: number | null; name: string };
+  fileCount: number;
+  size: number;
+  downloads: number;
+  firstDownloadAt: string | null;
+  lastDownloadAt: string | null;
+  createdAt: string;
+  sentAt: string | null;
+  expiresAt: string | null;
+  extendedAt: string | null;
+  erasedAt: string | null;
+  traceUntil: string | null;
+  files: TransferFile[];
   link: LinkInfo | null;
 }

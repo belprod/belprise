@@ -30,6 +30,7 @@ use Belprise\Repository\RecoveryCodes;
 use Belprise\Repository\Settings;
 use Belprise\Repository\Superadmins;
 use Belprise\Repository\Tags;
+use Belprise\Repository\Transfers;
 use Belprise\Repository\Uploads;
 use Belprise\Repository\Users;
 use Belprise\Repository\Versions;
@@ -188,6 +189,11 @@ final class Services
     public function uploads(): Uploads
     {
         return $this->once(Uploads::class, fn () => new Uploads($this->db(), $this->organizationId()));
+    }
+
+    public function transfers(): Transfers
+    {
+        return $this->once(Transfers::class, fn () => new Transfers($this->db(), $this->organizationId()));
     }
 
     public function links(): Links

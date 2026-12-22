@@ -15,6 +15,8 @@
   import Placeholder from './pages/Placeholder.svelte';
   import ProjectPage from './pages/ProjectPage.svelte';
   import ProjectsList from './pages/ProjectsList.svelte';
+  import TransferPage from './pages/TransferPage.svelte';
+  import TransfersList from './pages/TransfersList.svelte';
   import VideoPage from './pages/VideoPage.svelte';
   import VideosList from './pages/VideosList.svelte';
   import { ADMIN_BASE, SECTIONS, parseAdminRoute, type AdminRoute } from './sections';
@@ -153,6 +155,8 @@
         {#if route.view === 'index'}<VideosList />{:else}<VideoPage id={pageId} />{/if}
       {:else if section.id === 'collections'}
         {#if route.view === 'index'}<CollectionsList />{:else}<CollectionPage id={pageId} />{/if}
+      {:else if section.id === 'transfers'}
+        {#if route.view === 'index'}<TransfersList />{:else}<TransferPage id={pageId} />{/if}
       {:else if section.id === 'dashboard'}
         <DashboardPage />
       {:else if section.id === 'revisions'}

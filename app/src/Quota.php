@@ -13,7 +13,8 @@ use PDO;
  * number of bytes set by the operator, or no limit (the disk is then the only
  * bound, checked by the uploads).
  * Counted on disk: masters, posters, thumbnails, sprites (data/media/{client}/),
- * client logos and the parts of uploads in progress. An upload in progress
+ * client logos, the parts of uploads in progress, and the transfers with the
+ * files of their download page (3.1, data/transfers/{organization}/). An upload in progress
  * also reserves what it has not received yet, so two uploads cannot both
  * take the last free gigabytes.
  */
@@ -26,7 +27,7 @@ final class Quota
     }
 
     /**
-     * @return array{quota: int|null, quotaLabel: string, used: int, reserved: int, ratio: float}
+     * @return array{quota: int|null, quotaLabel: string, used: int, reserved: int, transfers: int, ratio: float}
      */
     public function usage(int $organizationId): array
     {
@@ -52,7 +53,16 @@ final class Quota
                 $used += $this->sizeOf($logo);
             }
         }
+        // Transfers (3.1): their files, those arriving, and the download page.
+        $transfers = $this->sizeOf('transfers/' . $organizationId);
+        $used += $transfers;
         $reserved = 0;
+        $pending = $this->db->prepare(
+            "SELECT COALESCE(SUM(f.size_bytes - f.bytes_received), 0) FROM transfer_files f
+             JOIN transfers t ON t.id = f.transfer_id WHERE t.organization_id = ? AND t.state = 'uploading'"
+        );
+        $pending->execute([$organizationId]);
+        $reserved += max(0, (int) $pending->fetchColumn());
         $uploads = $this->db->prepare(
             'SELECT u.id, u.size_bytes, u.bytes_received FROM uploads u JOIN videos v ON v.id = u.video_id
              JOIN projects p ON p.id = v.project_id JOIN clients c ON c.id = p.client_id WHERE c.organization_id = ?'
@@ -68,6 +78,7 @@ final class Quota
             'quotaLabel' => self::label($quota),
             'used' => $used,
             'reserved' => $reserved,
+            'transfers' => $transfers,
             'ratio' => $quota === null ? 0.0 : round(($used + $reserved) / $quota, 4),
         ];
     }

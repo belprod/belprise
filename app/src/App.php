@@ -11,6 +11,7 @@ use Belprise\Controller\Admin\DashboardController;
 use Belprise\Controller\Admin\LinksController;
 use Belprise\Controller\Admin\ProjectsController;
 use Belprise\Controller\Admin\TeamController;
+use Belprise\Controller\Admin\TransfersController;
 use Belprise\Controller\Admin\UploadsController;
 use Belprise\Controller\Admin\VersionsController;
 use Belprise\Controller\Admin\VideosController;
@@ -254,6 +255,19 @@ final class App
         $r->delete('#^/api/admin/collections/(?<id>[0-9]+)$#', fn (Request $q, array $p) => $collections()->delete($id($p)));
         $r->post('#^/api/admin/collections/(?<id>[0-9]+)/logo$#', fn (Request $q, array $p) => $collections()->uploadLogo($id($p), $q));
         $r->delete('#^/api/admin/collections/(?<id>[0-9]+)/logo$#', fn (Request $q, array $p) => $collections()->deleteLogo($id($p)));
+
+        // Admin API: transfers of files (§5.18)
+        $transfers = fn () => new TransfersController($s);
+        $fid = static fn (array $p): int => (int) $p['fid'];
+        $r->get('#^/api/admin/transfers$#', fn () => $transfers()->list());
+        $r->post('#^/api/admin/transfers$#', fn (Request $q) => $transfers()->create($q));
+        $r->get('#^/api/admin/transfers/(?<id>[0-9]+)$#', fn (Request $q, array $p) => $transfers()->show($id($p)));
+        $r->patch('#^/api/admin/transfers/(?<id>[0-9]+)$#', fn (Request $q, array $p) => $transfers()->update($id($p), $q));
+        $r->delete('#^/api/admin/transfers/(?<id>[0-9]+)$#', fn (Request $q, array $p) => $transfers()->delete($id($p)));
+        $r->put('#^/api/admin/transfers/(?<id>[0-9]+)/files/(?<fid>[0-9]+)$#', fn (Request $q, array $p) => $transfers()->chunk($id($p), $fid($p), $q));
+        $r->post('#^/api/admin/transfers/(?<id>[0-9]+)/complete$#', fn (Request $q, array $p) => $transfers()->complete($id($p)));
+        $r->post('#^/api/admin/transfers/(?<id>[0-9]+)/extend$#', fn (Request $q, array $p) => $transfers()->extend($id($p)));
+        $r->post('#^/api/admin/transfers/(?<id>[0-9]+)/regenerate$#', fn (Request $q, array $p) => $transfers()->regenerate($id($p)));
 
         // Platform operator: organizations and their quota, never their content.
         $super = fn () => new SuperAdminController($s, $s->clientKey($ip));

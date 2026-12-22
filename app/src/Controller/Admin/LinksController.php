@@ -49,6 +49,10 @@ final class LinksController
                 $fields['password_hash'] = password_hash($password, PASSWORD_ARGON2ID);
             }
         }
+        if ($input->has('expiresOn') && $link['type'] === 'transfer') {
+            // A transfer has its own deadline (§5.18): "Repartir sur 30 jours".
+            throw new HttpException(422, 'Un lien de transfert expire avec son transfert.', ['field' => 'expiresOn']);
+        }
         if ($input->has('expiresOn')) {
             $date = $input->date('expiresOn', 'Expiration');
             $fields['expires_at'] = $date === null ? null : Dates::localDateToExpiry($date);
@@ -82,7 +86,7 @@ final class LinksController
     private function present(array $link): array
     {
         $number = null;
-        if (!in_array($link['type'], ['space', 'collection'], true)) {
+        if (!in_array($link['type'], ['space', 'collection', 'transfer'], true)) {
             $video = $this->services->videos()->find((int) $link['target_id']) ?? throw HttpException::notFound();
             $number = (int) $video['number'];
         }

@@ -41,6 +41,12 @@ final class Demo
         ['POST', '#^/api/admin/versions/[0-9]+/(images|hls|encode)$#', self::FILES],
         ['DELETE', '#^/api/admin/versions/[0-9]+/hls$#', self::FILES],
         ['POST', '#^/api/admin/(organization|clients/[0-9]+|collections/[0-9]+)/logo$#', self::FILES],
+        // Transfers (3.1): their files, and the logo and background of the download page.
+        ['POST', '#^/api/admin/transfers$#', self::FILES],
+        ['PUT', '#^/api/admin/transfers/[0-9]+/files/[0-9]+$#', self::FILES],
+        ['POST', '#^/api/admin/transfers/[0-9]+/complete$#', self::FILES],
+        ['POST', '#^/api/admin/transfer-page/(logo|image|still|video|video/complete)$#', self::FILES],
+        ['PUT', '#^/api/admin/transfer-page/video$#', self::FILES],
         // The shared accounts: password, e-mail, two-factor authentication, role, removal.
         ['POST', '#^/api/admin/setup$#', self::OFF],
         ['POST', '#^/api/admin/password$#', self::ACCOUNT],

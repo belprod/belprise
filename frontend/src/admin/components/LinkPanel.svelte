@@ -8,7 +8,8 @@
     link = $bindable(),
     title,
     description,
-  }: { link: LinkInfo; title: string; description: string } = $props();
+    expiry = true,
+  }: { link: LinkInfo; title: string; description: string; /** false: the link has no date of its own (transfers) */ expiry?: boolean } = $props();
 
   const uid = $props.id();
   const STATUS = {
@@ -129,6 +130,7 @@
       {/if}
     </div>
 
+    {#if expiry}
     <div class="link-option">
       <label class="link-option__label" for="{uid}-expiry">Expiration</label>
       <input
@@ -145,6 +147,7 @@
     </div>
     {#if link.expiresOn}
       <p class="panel__text">Le lien fonctionne jusqu’au {formatDay(link.expiresOn)} inclus.</p>
+    {/if}
     {/if}
   </div>
 

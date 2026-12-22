@@ -2,7 +2,17 @@
 
 export const ADMIN_BASE = '/admin';
 
-export type SectionId = 'dashboard' | 'revisions' | 'clients' | 'projects' | 'videos' | 'collections' | 'team' | 'settings';
+export type SectionId =
+  | 'dashboard'
+  | 'revisions'
+  | 'clients'
+  | 'projects'
+  | 'videos'
+  | 'collections'
+  | 'transfers'
+  | 'team'
+  | 'download-page'
+  | 'settings';
 
 export interface Section {
   id: SectionId;
@@ -25,7 +35,17 @@ export const SECTIONS: readonly Section[] = [
   { id: 'projects', path: `${ADMIN_BASE}/projects`, label: 'Projets', eyebrow: 'Projets', title: 'Projets', resource: true },
   { id: 'videos', path: `${ADMIN_BASE}/videos`, label: 'Vidéos', eyebrow: 'Vidéos', title: 'Vidéos', resource: true },
   { id: 'collections', path: `${ADMIN_BASE}/collections`, label: 'Collections', eyebrow: 'Prospects', title: 'Collections', resource: true },
+  { id: 'transfers', path: `${ADMIN_BASE}/transfers`, label: 'Transferts', eyebrow: 'Fichiers', title: 'Transferts', resource: true },
   { id: 'team', path: `${ADMIN_BASE}/team`, label: 'Équipe', eyebrow: 'Organisation', title: 'Équipe', resource: false, adminOnly: true },
+  {
+    id: 'download-page',
+    path: `${ADMIN_BASE}/download-page`,
+    label: 'Page de téléchargement',
+    eyebrow: 'Transferts',
+    title: 'Page de téléchargement',
+    resource: false,
+    adminOnly: true,
+  },
   { id: 'settings', path: `${ADMIN_BASE}/settings`, label: 'Mon compte', eyebrow: 'Réglages', title: 'Mon compte', resource: false },
 ];
 
