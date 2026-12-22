@@ -33,6 +33,8 @@ final class Roles
     private const ADMIN_ONLY = [
         '#^/api/admin/(users|invitations)(/|$)#',
         '#^/api/admin/organization(/|$)#',
+        // The download page of the transfers (§5.18).
+        '#^/api/admin/transfer-page(/|$)#',
     ];
 
     /** Deleting for good: administrator only. */

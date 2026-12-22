@@ -7,7 +7,17 @@
   import type { TransferBoot } from './types';
 
   /** Download page of a transfer, or "Ce lien a expiré" (§5.18). */
-  let { boot = readBoot<TransferBoot>(), preview = false }: { boot?: TransferBoot; preview?: boolean } = $props();
+  let {
+    boot = readBoot<TransferBoot>(),
+    preview = false,
+    forceStill = null,
+  }: {
+    boot?: TransferBoot;
+    /** Inside the admin's live preview */
+    preview?: boolean;
+    /** Preview: the telephone shows the still image */
+    forceStill?: boolean | null;
+  } = $props();
 
   const organization = $derived(boot.organization);
   const background = $derived(organization.background);
@@ -15,11 +25,12 @@
   let video = $state<HTMLVideoElement | null>(null);
   let paused = $state(false);
   // Telephones, data saving and reduced motion: the still image instead of the video.
-  let still = $state(true);
+  let detectedStill = $state(true);
+  const still = $derived(forceStill ?? detectedStill);
 
   onMount(() => {
     const update = (): void => {
-      still = stillOnly(window.matchMedia.bind(window), navigator);
+      detectedStill = stillOnly(window.matchMedia.bind(window), navigator);
     };
     update();
     const queries = [window.matchMedia('(max-width: 700px)'), window.matchMedia('(prefers-reduced-motion: reduce)')];
@@ -170,6 +181,10 @@
   }
 
   .transfer-page--preview .backdrop {
+    position: absolute;
+  }
+
+  .transfer-page--preview .pause {
     position: absolute;
   }
 

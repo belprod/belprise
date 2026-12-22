@@ -47,7 +47,7 @@ Chaque organisation peut **envoyer des fichiers lourds par un simple lien**, qui
 - **Migration** `0003_transfers.sql` : `transfers`, `transfer_files`, type `transfer` dans `links`, `notification_settings`.
 - **Dépôt** : `Repository/Transfers.php`, `Repository/TransferFiles.php`.
 - **Envoi** : réutilisation de l'envoi découpé (`UploadsController`, `Repository/Uploads.php`) avec une cible « fichier de transfert » ; reprise, morceau en double, empreinte ; dossiers (chemins relatifs nettoyés) ; 500 fichiers au plus ; quota vérifié au départ ; envoi interrompu effacé à 24 h par la tâche planifiée.
-- **Stockage** : `data/media/{organisation}/transfers/{id}/`, fichiers nommés par identifiant.
+- **Stockage** : `data/transfers/{organisation}/{transfert}/{fichier}`, fichiers nommés par identifiant ; page de téléchargement dans `data/transfers/{organisation}/page/`.
 - **Quota** : `Quota.php` compte les transferts ; jauge « Vidéos / Transferts ».
 - **API d'administration** : `Controller/Admin/TransfersController.php` (liste, fiche, création, titre, message, mot de passe, désactiver, régénérer, repartir sur 30 jours, supprimer), filtrée par organisation et par rôle.
 - **Interface** : entrée « Transferts » dans le menu, liste filtrable, écran « Nouveau transfert » (glisser-déposer, dossiers, progression), fiche, lien montré à la fin.
@@ -65,7 +65,7 @@ Chaque organisation peut **envoyer des fichiers lourds par un simple lien**, qui
 
 ### T3 — Personnalisation
 
-- **Migration** `0004_transfer_pages.sql` : `transfer_pages`, `transfer_page_links`.
+- **Tables** `transfer_pages`, `transfer_page_links` (créées par `0003_transfers.sql`).
 - **Réglages → Page de téléchargement** (Administrateur) : logo, couleurs avec contrôle de contraste, fond couleur / image / vidéo, texte d'accueil, 8 liens ordonnés, aperçu en direct (ordinateur et téléphone).
 - **Image de fond** : JPEG ou WebP, 10 Mo, type vérifié par le contenu.
 - **Vidéo de fond** :

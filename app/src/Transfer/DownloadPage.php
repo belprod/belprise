@@ -69,6 +69,49 @@ final class DownloadPage
         ];
     }
 
+    /** Creates the row of the organization, with its defaults, if needed. */
+    public function ensure(int $organizationId): void
+    {
+        $d = $this->defaults($organizationId);
+        $this->db->prepare(
+            'INSERT OR IGNORE INTO transfer_pages (organization_id, bg_color, text_color, accent_color) VALUES (?, ?, ?, ?)'
+        )->execute([$organizationId, $d['bg_color'], $d['text_color'], $d['accent_color']]);
+    }
+
+    /** @param array<string, mixed> $fields columns of transfer_pages */
+    public function update(int $organizationId, array $fields): void
+    {
+        if ($fields === []) {
+            return;
+        }
+        $this->ensure($organizationId);
+        $set = implode(', ', array_map(static fn ($column) => $column . ' = :' . $column, array_keys($fields)));
+        $this->db->prepare('UPDATE transfer_pages SET ' . $set . ", updated_at = datetime('now') WHERE organization_id = :organization_id")
+            ->execute($fields + ['organization_id' => $organizationId]);
+    }
+
+    /** @param list<array{type: string, url: string, label: string}> $links */
+    public function setLinks(int $organizationId, array $links): void
+    {
+        $this->db->prepare('DELETE FROM transfer_page_links WHERE organization_id = ?')->execute([$organizationId]);
+        $insert = $this->db->prepare('INSERT INTO transfer_page_links (organization_id, position, type, url, label) VALUES (?, ?, ?, ?, ?)');
+        foreach (array_values($links) as $position => $link) {
+            $insert->execute([$organizationId, $position, $link['type'], $link['url'], $link['label']]);
+        }
+    }
+
+    /**
+     * Background videos waiting for the scheduled task (encoding on the server).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function queuedVideos(): array
+    {
+        return $this->db->query(
+            "SELECT * FROM transfer_pages WHERE video_state IN ('queued', 'running') ORDER BY updated_at"
+        )->fetchAll();
+    }
+
     /** @return list<array{type: string, url: string, label: string}> */
     public function links(int $organizationId): array
     {

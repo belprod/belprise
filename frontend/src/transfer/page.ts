@@ -28,3 +28,8 @@ export function stillOnly(
     (nav as { connection?: { saveData?: boolean } }).connection?.saveData === true
   );
 }
+
+/** Text on the accent colour, for the admin's live preview: white or near black. */
+export function onAccent(accent: string, contrast: (a: string, b: string) => number): string {
+  return contrast('#ffffff', accent) >= contrast('#0a0a0b', accent) ? '#ffffff' : '#0a0a0b';
+}

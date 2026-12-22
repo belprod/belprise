@@ -8,6 +8,7 @@ use Belprise\Controller\Admin\ClientsController;
 use Belprise\Controller\Admin\CollectionsController;
 use Belprise\Controller\Admin\CommentsController;
 use Belprise\Controller\Admin\DashboardController;
+use Belprise\Controller\Admin\DownloadPageController;
 use Belprise\Controller\Admin\LinksController;
 use Belprise\Controller\Admin\ProjectsController;
 use Belprise\Controller\Admin\TeamController;
@@ -270,6 +271,20 @@ final class App
         $r->post('#^/api/admin/transfers/(?<id>[0-9]+)/extend$#', fn (Request $q, array $p) => $transfers()->extend($id($p)));
         $r->post('#^/api/admin/transfers/(?<id>[0-9]+)/regenerate$#', fn (Request $q, array $p) => $transfers()->regenerate($id($p)));
 
+        // Admin API: the download page of the transfers (§5.18, administrator only)
+        $downloadPage = fn () => new DownloadPageController($s);
+        $r->get('#^/api/admin/transfer-page$#', fn () => $downloadPage()->show());
+        $r->patch('#^/api/admin/transfer-page$#', fn (Request $q) => $downloadPage()->update($q));
+        $r->post('#^/api/admin/transfer-page/logo$#', fn (Request $q) => $downloadPage()->uploadLogo($q));
+        $r->delete('#^/api/admin/transfer-page/logo$#', fn () => $downloadPage()->deleteLogo());
+        $r->post('#^/api/admin/transfer-page/image$#', fn (Request $q) => $downloadPage()->uploadImage($q));
+        $r->delete('#^/api/admin/transfer-page/image$#', fn () => $downloadPage()->deleteImage());
+        $r->post('#^/api/admin/transfer-page/still$#', fn (Request $q) => $downloadPage()->uploadStill($q));
+        $r->post('#^/api/admin/transfer-page/video$#', fn (Request $q) => $downloadPage()->startVideo($q));
+        $r->put('#^/api/admin/transfer-page/video$#', fn (Request $q) => $downloadPage()->videoChunk($q));
+        $r->post('#^/api/admin/transfer-page/video/complete$#', fn () => $downloadPage()->completeVideo());
+        $r->delete('#^/api/admin/transfer-page/video$#', fn () => $downloadPage()->deleteVideo());
+
         // Platform operator: organizations and their quota, never their content.
         $super = fn () => new SuperAdminController($s, $s->clientKey($ip));
         $r->get('#^/superadmin$#', fn () => $super()->shell($nonce));
@@ -363,6 +378,7 @@ final class App
         $r->get(MediaController::IMAGE_PATTERN, $media);
         $r->get(MediaController::VIDEO_PATTERN, $media);
         $r->get(MediaController::HLS_PATTERN, $media);
+        $r->get(MediaController::PAGE_PATTERN, $media);
 
         // Client review API: comments and validation, through the client link
         $review = fn () => new ClientReviewController($s, $ip);

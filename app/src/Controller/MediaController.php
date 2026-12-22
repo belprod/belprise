@@ -20,11 +20,14 @@ use Belprise\Services;
  */
 final class MediaController
 {
-    public const LOGO_PATTERN = '#^/media/(?<path>logos/o?[0-9]+-[0-9a-f]{12}\.(?:png|webp|svg))$#';
+    public const LOGO_PATTERN = '#^/media/(?<path>logos/[ot]?[0-9]+-[0-9a-f]{12}\.(?:png|webp|svg))$#';
     public const IMAGE_PATTERN = '#^/media/(?<path>media/[0-9]+/[0-9]+/v[0-9]+/(?:poster|thumb|sprite)\.jpg)$#';
     public const VIDEO_PATTERN = '#^/media/(?<path>media/[0-9]+/[0-9]+/v[0-9]+/master\.(?:mp4|mov|mxf))$#';
 
     public const HLS_PATTERN = '#^/media/(?<path>media/[0-9]+/[0-9]+/v[0-9]+/hls/[a-z0-9-]{1,40}\.(?:m3u8|mp4|m4s))$#';
+
+    /** Background of the download page of the transfers (§5.18). */
+    public const PAGE_PATTERN = '#^/media/(?<path>transfers/[0-9]+/page/(?:image|video|still)-[0-9a-f]{12}\.(?:jpg|webp|mp4))$#';
 
     public const PLAYBACK_CHUNK = 8 * 1024 * 1024;
 

@@ -15,6 +15,7 @@
   import Placeholder from './pages/Placeholder.svelte';
   import ProjectPage from './pages/ProjectPage.svelte';
   import ProjectsList from './pages/ProjectsList.svelte';
+  import DownloadPageSettings from './pages/DownloadPageSettings.svelte';
   import TransferPage from './pages/TransferPage.svelte';
   import TransfersList from './pages/TransfersList.svelte';
   import VideoPage from './pages/VideoPage.svelte';
@@ -163,6 +164,8 @@
         <RevisionsPage />
       {:else if section.id === 'settings'}
         <SettingsPage {session} {onSession} />
+      {:else if section.id === 'download-page' && can(session, 'team')}
+        <DownloadPageSettings />
       {:else if section.id === 'team' && can(session, 'team')}
         <TeamPage />
       {:else}

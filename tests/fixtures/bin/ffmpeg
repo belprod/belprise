@@ -1,7 +1,7 @@
 #!/bin/sh
 # Fake FFmpeg for the tests (tests/php/ServerEncodingTest.php): no video work,
 # the same files as the real one: HLS (master, playlist, one fragmented MP4),
-# or the JPEG images asked for (poster, thumbnail, thumbnail sheet).
+# the JPEG images asked for (poster, thumbnail, thumbnail sheet), or an MP4.
 #   FAKE_FFMPEG=ok (default) | fail (error, exit 1) | killed (stops itself, like a host's limit)
 #   FAKE_FFMPEG_LOG=file     the arguments of the last HLS run, one per line
 for arg in "$@"; do
@@ -10,6 +10,17 @@ for arg in "$@"; do
         exit 0
     fi
 done
+# An MP4 output (background video of the download page): its "ftyp" box is enough.
+for last in "$@"; do :; done
+case "$last" in
+    *.mp4)
+        case "${FAKE_FFMPEG:-ok}" in
+            fail) echo "Invalid data found when processing input" >&2; exit 1 ;;
+            killed) kill -9 $$ ;;
+        esac
+        printf '\000\000\000\030ftypisom\000\000\002\000isomiso2' > "$last"
+        exit 0 ;;
+esac
 hls=0
 for arg in "$@"; do
     case "$arg" in *.m3u8) hls=1 ;; esac

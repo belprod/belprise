@@ -196,3 +196,19 @@ export interface Transfer {
   files: TransferFile[];
   link: LinkInfo | null;
 }
+
+export interface DownloadPageSettings {
+  bgColor: string;
+  textColor: string;
+  accentColor: string;
+  background: 'color' | 'image' | 'video';
+  logoUrl: string | null;
+  imageUrl: string | null;
+  videoUrl: string | null;
+  stillUrl: string | null;
+  video: { state: null | 'uploading' | 'queued' | 'running' | 'failed'; size: number | null; bytesReceived: number; error: string | null };
+  welcomeText: string;
+  links: import('../transfer/types').PageLink[];
+  preview: import('../transfer/types').DownloadPageInfo;
+  encoding: 'browser' | 'server';
+}

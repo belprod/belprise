@@ -46,8 +46,9 @@ final class Quota
             }
         }
         $logos = $this->db->prepare('SELECT logo FROM collections WHERE organization_id = ? AND logo IS NOT NULL
-            UNION ALL SELECT logo FROM organizations WHERE id = ? AND logo IS NOT NULL');
-        $logos->execute([$organizationId, $organizationId]);
+            UNION ALL SELECT logo FROM organizations WHERE id = ? AND logo IS NOT NULL
+            UNION ALL SELECT logo FROM transfer_pages WHERE organization_id = ? AND logo IS NOT NULL');
+        $logos->execute([$organizationId, $organizationId, $organizationId]);
         foreach ($logos->fetchAll(PDO::FETCH_COLUMN) as $logo) {
             if (is_string($logo) && $logo !== '') {
                 $used += $this->sizeOf($logo);

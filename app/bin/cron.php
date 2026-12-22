@@ -21,6 +21,8 @@ use Belprise\Lifecycle\OrganizationDeletion;
 use Belprise\Mail\NativeMailer;
 use Belprise\Media\AutoArchiver;
 use Belprise\Media\ServerEncoder;
+use Belprise\Transfer\DownloadPage;
+use Belprise\Transfer\TransferVideoEncoder;
 use Belprise\Repository\EncodeJobs;
 use Belprise\Repository\Settings;
 use Belprise\Storage;
@@ -114,6 +116,25 @@ if (ServerEncoder::mode($settings) === 'server') {
         $deadline = time() + 50 * 60;
         while (time() < $deadline && ($done = $encoder->runOne()) !== null) {
             printf("Encodage : version %d — %s (%s)\n", $done['version'], $done['status'], $done['details']);
+        }
+    }
+}
+
+// 5. Background videos of the download pages of the transfers (§5.18), prepared on the server.
+$queued = count((new DownloadPage($db))->queuedVideos());
+if ($queued > 0) {
+    $ffmpeg = Environment::ffmpeg($config->ffmpeg);
+    if ($ffmpeg === null) {
+        echo "FFmpeg est introuvable : {$queued} vidéo(s) de fond en attente.\n";
+    } elseif ($dryRun) {
+        echo "{$prefix}Vidéos de fond des pages de téléchargement : {$queued} en attente.\n";
+    } else {
+        $backgrounds = new TransferVideoEncoder($db, $storage, $ffmpeg, ServerEncoder::threads($settings));
+        while (($done = $backgrounds->runOne(time())) !== null) {
+            printf("Vidéo de fond : organisation %d — %s (%s)\n", $done['organization'], $done['status'], $done['details']);
+            if ($done['status'] === 'retry') {
+                break; // the next run tries again
+            }
         }
     }
 }
