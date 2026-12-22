@@ -1,6 +1,6 @@
 # belprise 3.1 — plan d'action : transferts de fichiers
 
-> Statut : **décisions du 22 décembre 2026**. T0 à T5 réalisées (22 décembre 2026, commits locaux). Restent la recette manuelle (navigateurs, téléphone, archive, image Docker) et la publication de la 3.1.0, **uniquement avec votre accord**.
+> Statut : **décisions du 22 décembre 2026**. T0 à T5 réalisées et **3.1.0 publiée** le 22 décembre 2026 (avec la 3.0.2). Reste la recette manuelle sur un serveur (navigateurs, téléphone, dossier de plus de 4 Go).
 > Point de départ : 3.0.2 en préparation (commit `7960035`). Version visée : **3.1.0**.
 > Référence : [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md) §5.18, et §2.2, §2.3, §3, §4, §5.12, §5.14, §5.16, §6, §7.4, §9, §10.4.
 

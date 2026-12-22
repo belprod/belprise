@@ -2,7 +2,7 @@
 
 Les nouveautés de chaque version de belprise. Les numéros suivent [SemVer](https://semver.org/lang/fr/) : un changement du premier chiffre demande une réinstallation ou une opération manuelle, décrite ici.
 
-## 3.1.0 — en préparation
+## 3.1.0 — 22 décembre 2026
 
 **Transferts de fichiers** : envoyez des fichiers de toute sorte, ou un dossier entier, dans un lien qui expire tout seul au bout de 30 jours.
 
@@ -16,7 +16,7 @@ Les nouveautés de chaque version de belprise. Les numéros suivent [SemVer](htt
 - **Démo** : un transfert d'exemple et une page de téléchargement personnalisée ; aucun envoi possible.
 - **Installation** : rien à faire, la base se met à jour toute seule. Prévoyez la place disque des transferts ([guide](DEPLOIEMENT.md#44-transferts-de-fichiers--disque-et-bande-passante)) et complétez vos mentions légales (modèle mis à jour).
 
-## 3.0.2
+## 3.0.2 — 22 décembre 2026
 
 - **Lien Visualisation** : le lecteur, commandes comprises, tient toujours dans la fenêtre, sans défilement.
 - **Lecture** : sous Chrome, Firefox et Android, la vidéo n'est plus téléchargée avant le premier appui sur lecture (données mobiles épargnées) ; bibliothèque de lecture allégée (200 Ko de moins).
