@@ -1,5 +1,6 @@
 /** Shapes returned by the admin API (see Belprise\Controller\Admin\Presenter). */
 import type { VersionStatus } from '../lib/status';
+import type { OriginalInfo } from '../player/quality';
 
 export type LinkType = 'space' | 'client' | 'view' | 'collection' | 'transfer';
 
@@ -90,6 +91,8 @@ export interface Version {
   videoUrl: string | null;
   /** HLS playback versions (§5.7 bis), null until encoded */
   hlsUrl: string | null;
+  /** The master when the player may switch to it (§5.7 bis) */
+  original: OriginalInfo | null;
   /** H.264 / HEVC master: browsers read it (else ProRes / MXF, reviewed through the playback version) */
   playable: boolean;
   /** Encoding on the server while it matters (§5.7 bis): waiting, running or failed */

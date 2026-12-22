@@ -283,7 +283,13 @@ Un import est **refusé** s'il ferait dépasser le quota de l'organisation (§5.
 - Dans les deux modes, les fichiers techniques (HLS) n'apparaissent jamais. Un bouton « Générer la version de lecture » relance l'encodage après coup (versions anciennes, onglet fermé trop tôt, changement de mode).
 - Sur le serveur, un **ProRes ou un MXF s'envoie sans fichier joint** : la tâche planifiée lit d'abord les métadonnées que le navigateur ne sait pas lire (MXF : dimensions, cadence, durée, timecode de départ, par `ffprobe`), encode la version de lecture, puis fait la couverture, la vignette et la planche de miniatures quand la version n'en a pas (mêmes dimensions et même disposition que dans le navigateur). Un fichier H.264 joint reste possible, pour avoir la couverture tout de suite. Les outils d'images du navigateur (« Couverture… », « Régénérer les miniatures ») ne sont proposés que pour les masters qu'il sait lire.
 - **Lecture HLS** : un fichier MP4 fragmenté ; le serveur produit à la volée des listes de lecture HLS à plages d'octets (`EXT-X-BYTERANGE`) dont chaque adresse est signée et expire, comme les médias. Lecture native sur Safari et iPhone, par hls.js (empaqueté) ailleurs.
-- Tant que la version de lecture n'existe pas, le lecteur lit le master. Dans l'administration, un choix « Qualité originale » lit le master (vérification de l'étalonnage) ; les clients n'ont pas ce choix.
+- Tant que la version de lecture n'existe pas, le lecteur lit le master.
+- **Qualité automatique (3.2)** : aucune autre qualité n'est encodée ; le lecteur choisit entre le 720p et le master lui-même, pour l'organisation comme pour les clients. Il commence en 720p et passe au master quand :
+  - le master est en H.264 ou HEVC lisible par le navigateur et fait plus de 720 lignes ;
+  - le lecteur affiche plus de 720 lignes (écran haute densité, ou plein écran) et le navigateur n'est pas en mode « économie de données » ;
+  - la connexion le permet : deux secondes du master (entre 1 et 8 Mo, requête partielle) arrivent au moins 1,5 fois plus vite qu'elles ne se lisent. La mesure est gardée 10 minutes dans l'onglet.
+- Le passage se fait à l'arrêt, sans saut d'image ; si la lecture du master se bloque deux fois, le lecteur revient au 720p à la même position et y reste. Une petite mention « Auto · 720p » ou « Auto · original » l'indique.
+- Dans l'administration, un choix « Qualité : Auto / 720p / Originale (master) » force l'une ou l'autre (vérification de l'étalonnage).
 - Les réponses partielles (requêtes Range ouvertes) sont limitées à quelques Mo : un déplacement dans la vidéo ne déclenche jamais la lecture du fichier entier sur le serveur.
 
 **Réglages de l'organisation** (Administrateur)
@@ -642,7 +648,7 @@ Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'af
 
 ## 9. Hors périmètre (jusqu'à la 3.2)
 
-- Filigrane ; plusieurs qualités de lecture (une seule, 720p à 3 Mbit/s).
+- Filigrane ; plusieurs qualités de lecture encodées (une seule, 720p à 3 Mbit/s ; le lecteur choisit entre elle et le master, §5.7 bis).
 - Masters `.mkv` / VP9.
 - Paiement en ligne, facturation, inscription libre d'une organisation.
 - Plusieurs administrateurs dans une même organisation.

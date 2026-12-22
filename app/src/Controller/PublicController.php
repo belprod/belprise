@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Belprise\Controller;
 
+use Belprise\Media\MasterFormat;
 use Belprise\Controller\Admin\CollectionsController;
 use Belprise\Repository\Transfers;
 use Belprise\Transfer\DownloadPage;
@@ -423,6 +424,7 @@ final class PublicController
             'durationFrames' => (int) $row['duration_frames'],
             'videoUrl' => $signer->url((string) $row['file_path']),
             'hlsUrl' => ($row['hls_path'] ?? null) === null ? null : $signer->url((string) $row['hls_path']),
+            'original' => MasterFormat::original($row),
             'posterUrl' => $row['poster_path'] === null ? null : $signer->url((string) $row['poster_path']),
             'sprite' => $sprite,
         ];

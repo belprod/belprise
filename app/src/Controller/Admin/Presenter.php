@@ -142,6 +142,7 @@ final class Presenter
             'videoUrl' => $row['file_path'] === null ? null : $this->signer->url((string) $row['file_path']),
             'hlsUrl' => ($row['hls_path'] ?? null) === null ? null : $this->signer->url((string) $row['hls_path']),
             'playable' => MasterFormat::isPlayable((string) $row['codec']),
+            'original' => MasterFormat::original($row),
             'posterUrl' => $row['poster_path'] === null ? null : $this->signer->url((string) $row['poster_path']),
             'posterFrame' => $row['poster_frame'] === null ? null : (int) $row['poster_frame'],
             'thumbUrl' => $row['thumb_path'] === null ? null : $this->signer->url((string) $row['thumb_path']),

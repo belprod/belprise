@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Belprise\Tests;
 
 use Belprise\Controller\Admin\UploadsController;
+use Belprise\Media\MasterFormat;
 use Belprise\Tests\Support\AppTestCase;
 
 /**
@@ -92,6 +93,30 @@ final class HlsTest extends AppTestCase
         $this->session->data = [];
         $body = $this->request('GET', $this->fixture['video']['links']['client']['path'])->body;
         self::assertStringContainsString('"hlsUrl":"\\/media\\/media\\/', $body);
+    }
+
+    public function testThePlayerLearnsWhenTheOriginalCanReplaceThe720p(): void
+    {
+        $row = ['hls_path' => 'x/hls/master.m3u8', 'codec' => 'avc1.640028', 'height' => 1080, 'bit_rate' => 20_000_000,
+            'size_bytes' => 0, 'duration_frames' => 0, 'fps_num' => 25, 'fps_den' => 1];
+        self::assertSame(['bitRate' => 20_000_000, 'height' => 1080, 'codec' => 'avc1.640028'], MasterFormat::original($row));
+        // Bit rate unknown: size / duration (60 MB over 1 500 frames at 25 i/s = 8 Mbit/s).
+        self::assertSame(8_000_000, MasterFormat::original(['bit_rate' => null, 'size_bytes' => 60_000_000, 'duration_frames' => 1500] + $row)['bitRate'] ?? null);
+        self::assertNull(MasterFormat::original(['hls_path' => null] + $row), 'no 720p: the master is played anyway');
+        self::assertNull(MasterFormat::original(['height' => 720] + $row), 'nothing more than the 720p');
+        self::assertNull(MasterFormat::original(['codec' => 'apcn'] + $row), 'ProRes: not playable');
+        self::assertNull(MasterFormat::original(['bit_rate' => null, 'size_bytes' => 0] + $row));
+
+        $this->sendFile('hls/segments-1.mp4', (string) file_get_contents(__DIR__ . '/../fixtures/media/tc25-01000000.mp4'));
+        $this->api('POST', '/api/admin/versions/' . $this->version['id'] . '/hls', ['playlists' => ['master.m3u8' => self::MASTER, 'playlist-1.m3u8' => self::PLAYLIST]]);
+        $versions = '/api/admin/videos/' . $this->fixture['video']['id'] . '/versions';
+        self::assertNull($this->api('GET', $versions)[0]['original'], '180 lines');
+
+        $this->db()->prepare('UPDATE versions SET height = 1080, width = 1920, bit_rate = 12000000 WHERE id = ?')->execute([$this->version['id']]);
+        self::assertSame(['bitRate' => 12_000_000, 'height' => 1080, 'codec' => 'avc1.64000c'], $this->api('GET', $versions)[0]['original']);
+        $this->session->data = [];
+        $body = $this->request('GET', $this->fixture['video']['links']['client']['path'])->body;
+        self::assertStringContainsString('"original":{"bitRate":12000000,"height":1080,"codec":"avc1.64000c"}', $body);
     }
 
     public function testPlaylistsCanOnlyPointToTheirOwnFiles(): void

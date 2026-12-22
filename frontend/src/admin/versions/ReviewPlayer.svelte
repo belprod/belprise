@@ -6,6 +6,7 @@
   import { VERSION_STATUS } from '../../lib/status';
   import { formatRate, framesToTimecode, nominalFps } from '../../lib/timecode';
   import Player from '../../player/Player.svelte';
+  import type { QualityMode } from '../../player/quality';
   import VersionPicker from '../../player/VersionPicker.svelte';
   import { adminReviewApi } from '../../review/api';
   import CommentsPanel from '../../review/CommentsPanel.svelte';
@@ -25,8 +26,8 @@
   const highlight = untrack(() => queryId('comment'));
   const position = { frame: 0 };
   let frame = $state(0);
-  /** Admin only: the master itself instead of the playback version (grading check, §5.7 bis). */
-  let original = $state(false);
+  /** Automatic, or forced by the organization: 720p, or the master itself (grading check, §5.7 bis). */
+  let quality = $state<QualityMode>('auto');
   let marks = $state<{ in: number | null; out: number | null }>({ in: null, out: null });
   let threads = $state<Thread[]>([]);
   let player = $state<ReturnType<typeof Player> | null>(null);
@@ -94,8 +95,13 @@
         <a class="btn btn--small" href="/api/admin/versions/{selected.id}/premiere?filter=todo" download>à faire</a>
       </span>
       {#if selected.hlsUrl && selected.playable}
-        <label class="check original">
-          <input type="checkbox" bind:checked={original} /> Qualité originale (master)
+        <label class="quality">
+          Qualité
+          <select class="select" bind:value={quality}>
+            <option value="auto">Auto (selon la connexion)</option>
+            <option value="proxy">720p</option>
+            <option value="original">Originale (master)</option>
+          </select>
         </label>
       {/if}
       {#if selected.status === 'approved'}
@@ -108,11 +114,13 @@
 
     <div class="review">
       <div class="review__player">
-        {#key `${selected.id}-${original}`}
+        {#key `${selected.id}-${quality}`}
           <Player
             bind:this={player}
             src={selected.videoUrl!}
-            hls={original ? null : selected.hlsUrl}
+            hls={selected.hlsUrl}
+            original={selected.original}
+            {quality}
             poster={selected.posterUrl}
             sprite={selected.sprite && selected.spriteUrl ? { url: selected.spriteUrl, ...selected.sprite } : null}
             {rate}
@@ -163,6 +171,12 @@
     gap: 10px;
     font-size: 13px;
     color: var(--text-muted);
+  }
+
+  .quality {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
   }
 
   .edl {

@@ -47,6 +47,32 @@ final class MasterFormat
         }
     }
 
+    /**
+     * The master as the player's automatic quality sees it (§5.7 bis): only
+     * when a 720p playback version exists, the master is H.264 / HEVC and
+     * taller than 720 lines. Bit rate: measured, else size / duration.
+     *
+     * @param array<string, mixed> $row a versions row
+     * @return array{bitRate: int, height: int, codec: string}|null
+     */
+    public static function original(array $row): ?array
+    {
+        $codec = (string) ($row['codec'] ?? '');
+        $height = (int) ($row['height'] ?? 0);
+        if (($row['hls_path'] ?? null) === null || !self::isPlayable($codec) || $height <= 720) {
+            return null;
+        }
+        $bitRate = (int) ($row['bit_rate'] ?? 0);
+        if ($bitRate <= 0) {
+            $num = (int) ($row['fps_num'] ?? 0);
+            $frames = (int) ($row['duration_frames'] ?? 0);
+            $seconds = $num > 0 && $frames > 0 ? $frames * (int) ($row['fps_den'] ?? 1) / $num : 0;
+            $bitRate = $seconds > 0 ? (int) round((int) ($row['size_bytes'] ?? 0) * 8 / $seconds) : 0;
+        }
+
+        return $bitRate > 0 ? ['bitRate' => $bitRate, 'height' => $height, 'codec' => $codec] : null;
+    }
+
     /** H.264 or HEVC: playable as is by browsers. */
     public static function isPlayable(string $codec): bool
     {

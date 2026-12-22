@@ -1,5 +1,6 @@
 /** Boot data of the client pages (see Belprise\Controller\PublicController). */
 import type { VersionStatus } from '../lib/status';
+import type { OriginalInfo } from '../player/quality';
 import type { SpriteInfo } from '../player/logic';
 
 export interface ClientBrand {
@@ -20,6 +21,7 @@ export interface PublicVersion {
   videoUrl: string;
   /** HLS playback versions (§5.7 bis), when encoded */
   hlsUrl?: string | null;
+  original?: OriginalInfo | null;
   posterUrl: string | null;
   sprite: SpriteInfo | null;
   /** Review page only */

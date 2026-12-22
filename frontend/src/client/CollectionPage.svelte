@@ -34,6 +34,7 @@
         <Player
           src={playing.version.videoUrl}
           hls={playing.version.hlsUrl ?? null}
+          original={playing.version.original ?? null}
           poster={playing.version.posterUrl}
           sprite={playing.version.sprite}
           rate={{ num: playing.version.fpsNum, den: playing.version.fpsDen, dropFrame: playing.version.dropFrame }}

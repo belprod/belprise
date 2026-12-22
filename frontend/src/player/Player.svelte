@@ -23,10 +23,21 @@
     type PlayerAction,
     type SpriteInfo,
   } from './logic';
+  import {
+    cachedBandwidth,
+    fastEnough,
+    measureBandwidth,
+    originalWorthTrying,
+    rememberBandwidth,
+    type OriginalInfo,
+    type QualityMode,
+  } from './quality';
 
   let {
     src,
     hls = null,
+    original = null,
+    quality = 'auto',
     poster = null,
     sprite = null,
     rate,
@@ -44,6 +55,10 @@
     src: string;
     /** HLS playback versions (§5.7 bis); src (the master) when absent or not playable here */
     hls?: string | null;
+    /** The master when it can replace the 720p (§5.7 bis): automatic quality */
+    original?: OriginalInfo | null;
+    /** auto: 720p, then the original if the connection allows it; proxy / original: forced (organization) */
+    quality?: QualityMode;
     poster?: string | null;
     sprite?: SpriteInfo | null;
     rate: FrameRate;
@@ -83,8 +98,101 @@
     mediaWanted = true;
     startHlsLoad?.();
   }
+  // Automatic quality: the original replaces the 720p when the connection
+  // carries it, only while paused (no jump during playback), and gives way
+  // again if playback stalls or fails.
+  let wantOriginal = $state(false);
+  let autoOriginal = $state(false);
+  let downgraded = false;
+  let stalls = 0;
+  let stallTimer: ReturnType<typeof setTimeout> | undefined;
+  let pendingSeek: { at: number; resume: boolean } | null = null;
+  const proxyUrl = $derived(quality === 'original' || autoOriginal ? null : hls);
+  const showsQuality = $derived(hls !== null && original !== null);
+  const onOriginal = $derived(!proxyUrl || hlsFailed);
+  const qualityLabel = $derived((quality === 'auto' ? 'Auto · ' : '') + (onOriginal ? 'original' : '720p'));
+
+  function switchSource(toOriginal: boolean): void {
+    pendingSeek = { at: time, resume: !video.paused };
+    autoOriginal = toOriginal;
+  }
+
+  function downgrade(): void {
+    if (!autoOriginal) return;
+    downgraded = true;
+    rememberBandwidth(0);
+    switchSource(false);
+  }
+
+  // Measured once per player, when the original would show more than the
+  // 720p: at once, or on entering full screen.
+  let measuring: AbortController | null = null;
+  function considerOriginal(): void {
+    if (quality !== 'auto' || !hls || !original || measuring || wantOriginal || downgraded) return;
+    const info = original;
+    const box = fullscreen ? { height: window.screen.height } : video.getBoundingClientRect();
+    const lines = box.height * (window.devicePixelRatio || 1);
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+    const canPlay = (codec: string): boolean => video.canPlayType(`video/mp4; codecs="${codec}"`) !== '';
+    if (!originalWorthTrying(info, lines, saveData, canPlay)) return;
+    const decide = (bps: number): void => {
+      if (fastEnough(bps, info.bitRate)) wantOriginal = true;
+    };
+    const cached = cachedBandwidth();
+    if (cached !== null) {
+      decide(cached);
+      return;
+    }
+    const controller = new AbortController();
+    measuring = controller;
+    measureBandwidth(src, info.bitRate, controller.signal)
+      .then((bps) => {
+        rememberBandwidth(bps);
+        decide(bps);
+      })
+      .catch(() => {});
+  }
+
+  onMount(() => {
+    const timer = setTimeout(considerOriginal, 400);
+    return () => {
+      clearTimeout(timer);
+      measuring?.abort();
+    };
+  });
+
   $effect(() => {
-    const url = hls;
+    if (fullscreen) considerOriginal();
+  });
+
+  $effect(() => {
+    if (wantOriginal && !autoOriginal && !downgraded && paused) switchSource(true);
+  });
+
+  function onLoadedMetadata(): void {
+    if (!pendingSeek) return;
+    const { at, resume } = pendingSeek;
+    pendingSeek = null;
+    if (at > 0) {
+      time = at;
+      video.currentTime = at;
+    }
+    if (resume) play();
+  }
+
+  function onWaiting(): void {
+    waiting = true;
+    if (!autoOriginal || video.seeking || !started) return;
+    clearTimeout(stallTimer);
+    stallTimer = setTimeout(() => {
+      if (!waiting) return;
+      stalls += 1;
+      if (stalls >= 2) downgrade();
+    }, 1500);
+  }
+
+  $effect(() => {
+    const url = proxyUrl;
     if (!url || !video || hlsFailed) return;
     if (video.canPlayType('application/vnd.apple.mpegurl') !== '') {
       nativeHls = true;
@@ -126,7 +234,7 @@
     };
   });
   /** What the video element loads itself: HLS natively, nothing when hls.js drives it, else the master. */
-  const directSrc = $derived(hls && !hlsFailed ? (nativeHls ? hls : undefined) : src);
+  const directSrc = $derived(proxyUrl && !hlsFailed ? (nativeHls ? proxyUrl : undefined) : src);
   let track: HTMLDivElement;
 
   let time = $state(0);
@@ -184,12 +292,14 @@
   function startFrameLoop(): void {
     if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
       const onVideoFrame = (_now: number, meta: VideoFrameCallbackMetadata): void => {
+        if (!video) return; // player removed (version or quality changed)
         time = meta.mediaTime;
         video.requestVideoFrameCallback(onVideoFrame);
       };
       video.requestVideoFrameCallback(onVideoFrame);
     } else {
       const tick = (): void => {
+        if (!video) return;
         if (!video.paused) time = video.currentTime;
         requestAnimationFrame(tick);
       };
@@ -461,7 +571,8 @@
       onplay={onVideoEvent}
       onpause={onVideoEvent}
       onseeked={onVideoEvent}
-      onwaiting={() => (waiting = true)}
+      onwaiting={onWaiting}
+      onloadedmetadata={onLoadedMetadata}
       onplaying={() => (waiting = false)}
       oncanplay={() => (waiting = false)}
       onprogress={onProgress}
@@ -469,7 +580,10 @@
         shuttle = 0;
         paused = true;
       }}
-      onerror={() => (error = 'Lecture impossible. Le lien de lecture a peut-être expiré : rechargez la page.')}
+      onerror={() => {
+        if (autoOriginal) downgrade();
+        else error = 'Lecture impossible. Le lien de lecture a peut-être expiré : rechargez la page.';
+      }}
     ></video>
 
     {#if paused && !waiting && shuttle >= 0}
@@ -609,6 +723,11 @@
 
       <span class="spacer"></span>
 
+      {#if showsQuality}
+        <span class="quality" title={quality === 'auto' ? 'Qualité choisie selon votre connexion' : 'Qualité choisie dans l’administration'}>
+          <span class="visually-hidden">Qualité : </span>{qualityLabel}
+        </span>
+      {/if}
       <button class="button button--speed" type="button" aria-label="Vitesse de lecture : {shuttleLabel}" onclick={() => setSpeed(nextSpeed(speed))}>
         {shuttleLabel}
       </button>
@@ -961,6 +1080,20 @@
 
   .button--outline {
     border: 1px solid var(--line);
+  }
+
+  .quality {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    white-space: nowrap;
+    opacity: 0.75;
+  }
+
+  @media (max-width: 520px) {
+    .quality {
+      display: none;
+    }
   }
 
   .button--speed {

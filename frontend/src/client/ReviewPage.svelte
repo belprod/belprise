@@ -176,6 +176,7 @@
           bind:this={player}
           src={selected.videoUrl}
           hls={selected.hlsUrl ?? null}
+          original={selected.original ?? null}
           poster={selected.posterUrl}
           sprite={selected.sprite}
           {rate}
