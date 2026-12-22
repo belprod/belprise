@@ -313,7 +313,7 @@
                     </form>
                   </td>
                   <td>
-                    <span class:over={org.storage.ratio >= 1} class:warn={org.storage.ratio >= 0.8 && org.storage.ratio < 1}>
+                    <span class={{ 'over': org.storage.ratio >= 1, 'warn': org.storage.ratio >= 0.8 && org.storage.ratio < 1 }}>
                       {formatBytes(org.storage.used + org.storage.reserved)}{org.storage.quota === null ? '' : ` · ${percent(org.storage)} %`}
                     </span>
                   </td>

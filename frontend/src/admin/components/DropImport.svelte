@@ -68,8 +68,7 @@
 
 {#if !isDemo(current.session)}
 <div
-  class="drop can-edit"
-  class:drop--over={dragging}
+  class={["drop can-edit", { 'drop--over': dragging }]}
   role="group"
   aria-labelledby="{uid}-title"
   ondragover={(e) => {
@@ -95,7 +94,7 @@
         options={projects.map((p) => ({ value: String(p.id), label: p.name, group: p.clientName }))}
       />
     {/if}
-    <label class="btn btn--small file-button" class:file-button--off={target === null}>
+    <label class={["btn btn--small file-button", { 'file-button--off': target === null }]}>
       Choisir des fichiers
       <input class="visually-hidden" type="file" multiple accept={MASTER_ACCEPT} disabled={target === null} onchange={onPick} />
     </label>
@@ -106,7 +105,7 @@
   {#if rows.length}
     <ul class="drop__rows" aria-live="polite">
       {#each rows as row, i (i)}
-        <li class:drop__error={row.state === 'error'}><span class="mono">{row.name}</span> — {row.message}</li>
+        <li class={{ 'drop__error': row.state === 'error' }}><span class="mono">{row.name}</span> — {row.message}</li>
       {/each}
     </ul>
   {/if}

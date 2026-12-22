@@ -156,7 +156,7 @@
           <span class="preview__title">Film manifeste</span>
           <span class="preview__button" style:background={accentColor}>Valider cette version</span>
         </div>
-        <p class="contrast" class:contrast--low={ratio < AA_TEXT}>
+        <p class={["contrast", { 'contrast--low': ratio < AA_TEXT }]}>
           {#if ratio < AA_TEXT}
             Contraste insuffisant entre le texte et le fond : {formatRatio(ratio)}, le minimum WCAG AA est 4,5:1.
           {:else}
@@ -191,7 +191,7 @@
             {#if isDemo(current.session)}
               <span class="muted">Dans la démo, l’envoi de logo est désactivé.</span>
             {:else}
-            <label class="btn btn--small file-button" class:file-button--busy={logoBusy}>
+            <label class={["btn btn--small file-button", { 'file-button--busy': logoBusy }]}>
               {client.logoUrl ? 'Remplacer' : 'Choisir un fichier'}
               <input
                 class="visually-hidden"

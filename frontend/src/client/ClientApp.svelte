@@ -20,7 +20,7 @@
     {/if}
   </header>
 
-  <main class="client-main" class:client-main--wide={boot.page !== 'space'} id="contenu">
+  <main class={["client-main", { 'client-main--wide': boot.page !== 'space' }]} id="contenu">
     {#if boot.page === 'space'}
       <SpacePage {client} projects={boot.projects} library={boot.library} />
     {:else if boot.page === 'review'}

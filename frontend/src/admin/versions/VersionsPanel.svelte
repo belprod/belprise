@@ -125,8 +125,7 @@
 </script>
 
 <section
-  class="panel"
-  class:panel--drop={dragging}
+  class={["panel", { 'panel--drop': dragging }]}
   aria-labelledby="{uid}-title"
   ondragover={(e) => {
     if (!demo && e.dataTransfer?.types.includes('Files')) {
@@ -148,7 +147,7 @@
     <p class="panel__text">Dans la démo, l’envoi de nouvelles versions est désactivé : essayez la revue, les statuts et les liens sur les versions existantes.</p>
   {:else}
   <div class="new can-edit">
-    <label class="btn btn--primary btn--icon-plus file-button" class:file-button--busy={analysing}>
+    <label class={["btn btn--primary btn--icon-plus file-button", { 'file-button--busy': analysing }]}>
       Envoyer un master
       <input class="visually-hidden" type="file" accept={MASTER_ACCEPT} disabled={analysing} onchange={choose} />
     </label>
@@ -185,7 +184,7 @@
                 : ''}.</strong> Facultatif : joignez la même séquence en H.264 pour avoir tout de suite l’image de couverture.
             </p>
           {/if}
-          <label class="btn btn--small file-button" class:file-button--busy={analysing}>
+          <label class={["btn btn--small file-button", { 'file-button--busy': analysing }]}>
             {playbackFile ? `Version de lecture : ${playbackFile.name} — changer` : 'Choisir la version de lecture'}
             <input class="visually-hidden" type="file" accept=".mp4,.mov,video/mp4,video/quicktime" disabled={analysing} onchange={choosePlayback} />
           </label>

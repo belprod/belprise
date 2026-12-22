@@ -259,7 +259,7 @@
           <span class="preview__title">{title || 'Titre de la collection'}</span>
           <span class="preview__bar" style:background={accentColor}></span>
         </div>
-        <p class="contrast" class:contrast--low={ratio < AA_TEXT}>
+        <p class={["contrast", { 'contrast--low': ratio < AA_TEXT }]}>
           {#if ratio < AA_TEXT}
             Contraste insuffisant entre le texte et le fond : {formatRatio(ratio)}, le minimum WCAG AA est 4,5:1.
           {:else}
@@ -302,7 +302,7 @@
             {#if isDemo(current.session)}
               <span class="muted">Dans la démo, l’envoi de logo est désactivé.</span>
             {:else}
-            <label class="btn btn--small file-button" class:file-button--busy={logoBusy}>
+            <label class={["btn btn--small file-button", { 'file-button--busy': logoBusy }]}>
               {collection.logoUrl ? 'Remplacer' : 'Choisir un fichier'}
               <input
                 class="visually-hidden"
@@ -359,9 +359,7 @@
         <ol class="order" aria-label="Ordre des vidéos">
           {#each videos as video, index (video.id)}
             <li
-              class="order__item"
-              class:order__item--dragging={dragFrom === index}
-              class:order__item--over={dragOver === index && dragFrom !== index}
+              class={["order__item", { 'order__item--dragging': dragFrom === index, 'order__item--over': dragOver === index && dragFrom !== index }]}
               draggable={!orderBusy}
               ondragstart={(e) => onDragStart(e, index)}
               ondragover={(e) => onDragOver(e, index)}
@@ -383,7 +381,7 @@
                 {#if video.version === null}
                   <span class="pill pill--warn">Non affichée</span>
                 {:else}
-                  <span class="pill" class:pill--ok={video.approved}>V{video.version}{video.approved ? ' validée' : ''}</span>
+                  <span class={["pill", { 'pill--ok': video.approved }]}>V{video.version}{video.approved ? ' validée' : ''}</span>
                 {/if}
               </span>
               <span class="order__actions can-edit">

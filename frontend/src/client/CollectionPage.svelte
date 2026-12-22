@@ -50,7 +50,7 @@
     <ul class="cards">
       {#each videos as video, index (index)}
         <li>
-          <button class="vcard" class:vcard--current={index === current} type="button" aria-current={index === current ? 'true' : undefined} onclick={() => open(index)}>
+          <button class={["vcard", { 'vcard--current': index === current }]} type="button" aria-current={index === current ? 'true' : undefined} onclick={() => open(index)}>
             <span class="vcard__thumb">
               {#if video.thumbUrl}
                 <img

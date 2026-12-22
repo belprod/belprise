@@ -497,7 +497,7 @@
         {#if isDemo(current.session)}
           <span class="muted">Dans la démo, l’envoi de logo est désactivé.</span>
         {:else}
-        <label class="btn btn--small file-button" class:file-button--busy={logoBusy}>
+        <label class={["btn btn--small file-button", { 'file-button--busy': logoBusy }]}>
           {current.session?.organization?.logoUrl ? 'Remplacer' : 'Choisir un fichier'}
           <input class="visually-hidden" type="file" accept=".svg,.png,.webp,image/svg+xml,image/png,image/webp" disabled={logoBusy} onchange={uploadLogo} />
         </label>
@@ -522,7 +522,7 @@
         <span class="preview__button" style:background={accent} style:color={onAccent}>Nouvelle vidéo</span>
         <span class="preview__ring" style:border-color={accent}>Sélection</span>
       </div>
-      <p class="contrast" class:contrast--low={accentRatio < MIN_ACCENT}>
+      <p class={["contrast", { 'contrast--low': accentRatio < MIN_ACCENT }]}>
         {#if accentRatio < MIN_ACCENT}
           Accent trop proche du fond : {formatRatio(accentRatio)}, il faut au moins 3:1 pour voir les boutons, le focus et les sélections.
         {:else}

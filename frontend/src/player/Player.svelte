@@ -420,7 +420,7 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class="player" class:player--fullscreen={fullscreen} bind:this={root}>
+<div class={["player", { 'player--fullscreen': fullscreen }]} bind:this={root}>
   <div class="screen">
     <!-- svelte-ignore a11y_media_has_caption -->
     <video

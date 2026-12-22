@@ -232,7 +232,7 @@
       </dl>
       {#if storage.quota !== null}
         <div class="meter" role="meter" aria-label="Stockage utilisé" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(usedShare)}>
-          <div class="meter__fill" class:meter__fill--warn={storage.ratio >= 0.8} style:width="{usedShare}%"></div>
+          <div class={["meter__fill", { 'meter__fill--warn': storage.ratio >= 0.8 }]} style:width="{usedShare}%"></div>
         </div>
       {/if}
       <p class="panel__text">

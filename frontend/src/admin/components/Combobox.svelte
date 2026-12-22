@@ -125,12 +125,11 @@
   }
 </script>
 
-<div class="combo" class:combo--field={field}>
+<div class={["combo", { 'combo--field': field }]}>
   <input
     bind:this={input}
     {id}
-    class="select combo__input"
-    class:select--field={field}
+    class={["select combo__input", { 'select--field': field }]}
     type="text"
     role="combobox"
     autocomplete="off"
@@ -161,8 +160,7 @@
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <li
           id={optionId(index)}
-          class="combo__option"
-          class:combo__option--active={index === active}
+          class={["combo__option", { 'combo__option--active': index === active }]}
           role="option"
           aria-selected={option.value === value}
           onclick={() => choose(option)}

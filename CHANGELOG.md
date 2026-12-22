@@ -2,6 +2,10 @@
 
 Les nouveautés de chaque version de belprise. Les numéros suivent [SemVer](https://semver.org/lang/fr/) : un changement du premier chiffre demande une réinstallation ou une opération manuelle, décrite ici.
 
+## 3.0.2
+
+- Bibliothèques à jour : mediabunny 1.66 (versions de lecture préparées dans le navigateur), hls.js 1.7.5 (lecture), Svelte 5.63.
+
 ## 3.0.1 — 15 novembre 2026
 
 - **Encodage sur le serveur** : la tâche planifiée conseillée passe toutes les minutes (une fois par heure sans encodage sur le serveur) ; l'encodage démarre moins d'une minute après l'envoi. L'image Docker la lance désormais toutes les minutes. Sur un hébergement mutualisé, remplacez `*/5 * * * *` par `* * * * *` dans vos tâches Cron.

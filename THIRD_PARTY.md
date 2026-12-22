@@ -10,9 +10,9 @@ The front end is compiled by Vite; these libraries end up, unmodified and minifi
 | Library | Version | License | Source |
 |---|---|---|---|
 | [Svelte](https://svelte.dev) (runtime) | 5.x | MIT | https://github.com/sveltejs/svelte |
-| [mediabunny](https://mediabunny.dev) | 1.62.1 | MPL-2.0 | https://github.com/Vanilagy/mediabunny |
-| [hls.js](https://github.com/video-dev/hls.js) | 1.7.3 | Apache-2.0 | https://github.com/video-dev/hls.js |
-| [mp4box.js](https://github.com/gpac/mp4box.js) | 2.5.x | BSD-3-Clause | https://github.com/gpac/mp4box.js |
+| [mediabunny](https://mediabunny.dev) | 1.66.8 | MPL-2.0 | https://github.com/Vanilagy/mediabunny |
+| [hls.js](https://github.com/video-dev/hls.js) | 1.7.5 | Apache-2.0 | https://github.com/video-dev/hls.js |
+| [mp4box.js](https://github.com/gpac/mp4box.js) | 2.6.x | BSD-3-Clause | https://github.com/gpac/mp4box.js |
 | [uqr](https://github.com/unjs/uqr) | 0.1.x | MIT | https://github.com/unjs/uqr |
 
 mediabunny is used unmodified: its source code (MPL-2.0) is available at the address above, for the version given in `package-lock.json`.

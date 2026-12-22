@@ -12,12 +12,12 @@
   const message = $derived(running && job.state !== 'offline' && !(uploadStep && job.state === 'preparing') ? '' : job.message);
 </script>
 
-<div class="job" class:job--compact={compact}>
+<div class={["job", { 'job--compact': compact }]}>
   {#if !compact}<p class="eyebrow">// {job.videoLabel}</p>{/if}
   <p class="job__name">{job.name}</p>
   {#if running}
     <div class="bar" role="progressbar" aria-label="Import de {job.name}" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-      <div class="bar__fill" class:bar__fill--paused={job.state === 'offline'} style:width="{percent}%"></div>
+      <div class={["bar__fill", { 'bar__fill--paused': job.state === 'offline' }]} style:width="{percent}%"></div>
     </div>
     <p class="job__figures job__step"><span>{stepLabel(job.stage)}</span><span>{percent} %</span></p>
     {#if uploadStep && job.state === 'uploading'}
@@ -30,7 +30,7 @@
     {/if}
   {/if}
   {#if message}
-    <p class="job__message" class:job__message--error={job.state === 'error'} role={job.state === 'error' ? 'alert' : 'status'}>
+    <p class={["job__message", { 'job__message--error': job.state === 'error' }]} role={job.state === 'error' ? 'alert' : 'status'}>
       {message}
     </p>
   {/if}

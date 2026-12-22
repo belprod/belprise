@@ -366,11 +366,9 @@
       </p>
     {/if}
     {#each shown as thread (thread.comment.id)}
-      {@const c = thread.comment}
+      {const c = $derived(thread.comment)}
       <article
-        class="comment"
-        class:comment--highlighted={highlighted === c.id}
-        class:comment--unread={unreadAtOpening.has(c.id)}
+        class={["comment", { 'comment--highlighted': highlighted === c.id, 'comment--unread': unreadAtOpening.has(c.id) }]}
         id="{uid}-c{c.id}"
       >
         {#if c.deleted}
@@ -405,7 +403,7 @@
         {/if}
 
         {#each thread.replies as reply (reply.id)}
-          <div class="reply" class:reply--admin={reply.isAdmin} class:comment--unread={unreadAtOpening.has(reply.id)} id="{uid}-c{reply.id}">
+          <div class={["reply", { 'reply--admin': reply.isAdmin, 'comment--unread': unreadAtOpening.has(reply.id) }]} id="{uid}-c{reply.id}">
             <div class="reply__head">
               {@render authorLine(reply, true)}
               {#if unreadAtOpening.has(reply.id)}<span class="new">nouveau</span>{/if}
@@ -451,7 +449,7 @@
     <p class="error" role="alert">{error}</p>
   {/if}
 
-  <form class="composer" class:can-edit={admin} onsubmit={send}>
+  <form class={["composer", { 'can-edit': admin }]} onsubmit={send}>
     <div class="composer__row">
       <div class="modes" role="group" aria-label="Type de révision">
         <button class="mode" type="button" aria-pressed={mode === 'point'} onclick={() => ((mode = 'point'), (frameOut = null))}>Instant</button>

@@ -135,7 +135,7 @@
         d’abord les archivées, puis les autres, de la dernière activité la plus ancienne à la plus récente. Téléchargez les masters à garder.
       </p>
     {:else if session.storage && session.storage.ratio >= 0.8}
-      <p class="quota-banner" class:quota-banner--full={session.storage.ratio >= 1} role="status">
+      <p class={["quota-banner", { 'quota-banner--full': session.storage.ratio >= 1 }]} role="status">
         {#if session.storage.ratio >= 1}
           Stockage plein (quota de {session.storage.quotaLabel}) : les nouveaux envois sont bloqués.
           Archivez ou supprimez des vidéos, ou demandez un quota plus grand à l’exploitant.
