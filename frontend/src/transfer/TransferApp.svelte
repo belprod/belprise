@@ -107,7 +107,7 @@
       {/if}
 
       <ul class="files">
-        {#each transfer.files as file (file.url)}
+        {#each transfer.files as file (file.path)}
           <li class="file">
             <span class="file__name">
               {#if file.path.includes('/')}<span class="file__dir">{file.path.slice(0, file.path.lastIndexOf('/') + 1)}</span>{/if}{file.path.split('/').pop()}

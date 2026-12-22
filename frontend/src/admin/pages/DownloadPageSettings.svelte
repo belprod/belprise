@@ -254,7 +254,7 @@
         <fieldset class="choice">
           <legend class="field__label">Fond de page</legend>
           {#each [['color', 'Couleur'], ['image', 'Image'], ['video', 'Vidéo']] as [value, label] (value)}
-            <label class="choice__item"><input type="radio" name="background" {value} bind:group={background} /> {label}</label>
+            <label class="check choice__item"><input type="radio" name="background" {value} bind:group={background} /> {label}</label>
           {/each}
         </fieldset>
 
@@ -351,7 +351,7 @@
             </div>
           {/each}
           {#if links.length < MAX_LINKS}
-            <button class="btn btn--small" type="button" onclick={() => (links = [...links, { type: 'website' as PageLinkType, url: 'https://', label: '' }])}>Ajouter un lien</button>
+            <button class="btn btn--small links__add" type="button" onclick={() => (links = [...links, { type: 'website' as PageLinkType, url: 'https://', label: '' }])}>Ajouter un lien</button>
           {/if}
           <p class="field__hint">Adresses en https:// seulement. Les icônes sont dessinées dans belprise : rien n’est chargé depuis les réseaux sociaux.</p>
         </fieldset>
@@ -379,11 +379,13 @@
           style:--client-text={textColor}
           style:--client-accent={accentColor}
           style:--client-on-accent={onAccent(accentColor, contrastRatio)}
-          inert
         >
-          {#key device}
-            <TransferApp boot={previewBoot} preview forceStill={device === 'phone'} />
-          {/key}
+          <!-- Inert inside the scrolling frame: its links do nothing, but the wheel still scrolls it. -->
+          <div class="preview__page" inert>
+            {#key device}
+              <TransferApp boot={previewBoot} preview forceStill={device === 'phone'} />
+            {/key}
+          </div>
         </div>
       {/if}
     </section>
@@ -486,6 +488,10 @@
     border: 0;
   }
 
+  .links__add {
+    align-self: flex-start;
+  }
+
   .link-row {
     display: flex;
     flex-wrap: wrap;
@@ -494,7 +500,7 @@
   }
 
   .link-row__url {
-    flex: 1 1 200px;
+    flex: 1 1 120px;
     min-width: 0;
   }
 
@@ -557,7 +563,13 @@
     border-radius: 28px;
   }
 
-  .preview :global(.transfer-page) {
+  .preview__page {
+    display: flex;
+    flex-direction: column;
     min-height: 100%;
+  }
+
+  .preview__page > :global(.transfer-page) {
+    flex: 1;
   }
 </style>

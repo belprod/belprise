@@ -315,7 +315,7 @@
           {#if resumeError}<p class="form-error" role="alert">{resumeError}</p>{/if}
         {/if}
         <div class="can-edit">
-          <button class="btn btn--small btn--danger" type="button" onclick={() => (confirmDelete = true)}>Annuler ce transfert</button>
+          <button class="btn btn--small" type="button" onclick={() => (confirmDelete = true)}>Annuler ce transfert…</button>
         </div>
       </section>
     {/if}
@@ -341,7 +341,7 @@
         <p class="panel__text">À l’échéance, les fichiers sont effacés et le lien affiche « Ce lien a expiré ».</p>
         <div class="form-actions can-edit">
           <button class="btn btn--small btn--primary" type="button" onclick={extend}>Repartir sur 30 jours</button>
-          <button class="btn btn--small btn--danger" type="button" onclick={() => (confirmDelete = true)}>Supprimer maintenant</button>
+          <button class="btn btn--small" type="button" onclick={() => (confirmDelete = true)}>Supprimer maintenant…</button>
         </div>
         <p class="saved" role="status">{actionStatus}</p>
         {#if actionError}<p class="form-error" role="alert">{actionError}</p>{/if}
@@ -356,7 +356,7 @@
           {#if transfer.traceUntil}Cette trace disparaît le {formatLongDate(transfer.traceUntil)}.{/if}
         </p>
         <div class="can-edit">
-          <button class="btn btn--small" type="button" onclick={() => (confirmDelete = true)}>Effacer la trace</button>
+          <button class="btn btn--small" type="button" onclick={() => (confirmDelete = true)}>Effacer la trace…</button>
         </div>
       </section>
     {/if}
@@ -366,7 +366,7 @@
       <p class="downloads">{downloadsLabel(transfer.downloads)}</p>
       {#if transfer.firstDownloadAt}
         <p class="panel__text">
-          Premier : {formatRelative(transfer.firstDownloadAt)}{#if transfer.lastDownloadAt && transfer.lastDownloadAt !== transfer.firstDownloadAt}
+          Premier : {formatRelative(transfer.firstDownloadAt)}{#if transfer.lastDownloadAt && transfer.lastDownloadAt !== transfer.firstDownloadAt}{' '}
             · dernier : {formatRelative(transfer.lastDownloadAt)}{/if}.
         </p>
       {/if}

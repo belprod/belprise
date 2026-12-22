@@ -399,7 +399,7 @@ final class DemoBuilder
         }
         $page->update($org, ['background' => 'video']);
 
-        return '/t/' . $link['key'];
+        return '/' . $link['key'];
     }
 
     /** @return list<string> */

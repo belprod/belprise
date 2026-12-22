@@ -235,6 +235,7 @@
 
   .version__poster {
     flex: none;
+    align-self: flex-start; /* keeps 16:9: the row would stretch it to its own height */
     display: flex;
     align-items: center;
     justify-content: center;

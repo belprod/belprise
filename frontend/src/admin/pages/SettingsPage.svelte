@@ -257,7 +257,7 @@
     {#if emails}
       <div class="emails">
         {#each EMAILS as [type, label] (type)}
-          <label class="emails__item">
+          <label class="check emails__item">
             <input type="checkbox" checked={emails[type]} disabled={session.demo !== null && session.demo !== undefined}
               onchange={(e) => toggleEmail(type, e.currentTarget.checked)} />
             {label}

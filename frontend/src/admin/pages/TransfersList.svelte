@@ -86,16 +86,13 @@
   <div class="table-wrap">
     <table class="table">
       <thead>
-        <tr><th>Transfert</th><th>Fichiers</th><th>Poids</th><th>Auteur</th><th>Envoyé le</th><th>Échéance</th><th>Téléch.</th><th>État</th></tr>
+        <tr><th>Transfert</th><th>État</th><th>Échéance</th><th>Téléch.</th><th>Fichiers</th><th>Poids</th><th>Auteur</th><th>Envoyé le</th></tr>
       </thead>
       <tbody>
         {#each visible as t (t.id)}
           <tr>
             <td><a class="table__main" href="/admin/transfers/{t.id}" onclick={followLink}>{t.title}</a></td>
-            <td class="table__num">{t.fileCount}</td>
-            <td class="table__num">{formatBytes(t.size)}</td>
-            <td>{t.author.name}</td>
-            <td class="muted">{t.sentAt ? formatDate(t.sentAt) : '—'}</td>
+            <td><span class="pill {STATE_PILLS[t.state]}">{STATE_LABELS[t.state]}</span></td>
             <td>
               {#if t.state === 'active' || t.state === 'disabled'}
                 <span class={{ soon: t.expiresAt !== null && daysLeft(t.expiresAt) < SOON_DAYS }}>{t.expiresAt ? expiresIn(t.expiresAt) : ''}</span>
@@ -106,7 +103,10 @@
               {/if}
             </td>
             <td class="table__num">{t.downloads}</td>
-            <td><span class="pill {STATE_PILLS[t.state]}">{STATE_LABELS[t.state]}</span></td>
+            <td class="table__num">{t.fileCount}</td>
+            <td class="table__num">{formatBytes(t.size)}</td>
+            <td>{t.author.name}</td>
+            <td class="muted">{t.sentAt ? formatDate(t.sentAt) : '—'}</td>
           </tr>
         {:else}
           <tr><td colspan="8" class="muted">Aucun transfert ne correspond à ces critères.</td></tr>

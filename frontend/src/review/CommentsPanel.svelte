@@ -438,7 +438,7 @@
             <button class="tc" type="button" aria-label="Aller à {rangeLabel(c)}" onclick={() => ((highlighted = c.id), onSeek(c.frameIn))}>
               {rangeLabel(c)}
             </button>
-            <span class="grow"></span>
+            <span class="comment__end">
             {#if unreadAtOpening.has(c.id)}<span class="new">nouveau</span>{/if}
             {#if admin}
               <span class="state state--{c.status} viewer-only">{statusLabel(c)}</span>
@@ -454,6 +454,7 @@
             {:else}
               <span class="state state--{c.status}">{statusLabel(c)}</span>
             {/if}
+            </span>
           </div>
           <div class="comment__body">
             {@render body(c)}
@@ -705,8 +706,12 @@
     font-size: 11.5px;
   }
 
-  .grow {
-    flex: 1;
+  /* "nouveau" and the status stay on the right, even when the head wraps. */
+  .comment__end {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
   }
 
   .new {

@@ -222,7 +222,7 @@ sudo systemctl reload apache2
   curl -sI $B/admin | grep -iE 'x-robots-tag|content-security-policy|strict-transport'
   curl -s -o /dev/null -w '%{http_code}\n' -A 'GPTBot' $B/admin      # 403 : robots d'IA refusés
   curl -s -o /dev/null -w '%{http_code}\n' $B/abcdefghij              # 404 : clé inconnue
-  curl -s -o /dev/null -w '%{http_code}\n' $B/t/abcdefghij            # 404 : transfert inconnu
+  curl -s -o /dev/null -w '%{http_code}\n' $B/t/abcdefghij/1          # 404 : fichier de transfert sans signature
   curl -s -o /dev/null -w '%{http_code}\n' $B/app/config.php          # 404
   curl -s -o /dev/null -w '%{http_code}\n' $B/data/belprise.sqlite    # 404
   ```
