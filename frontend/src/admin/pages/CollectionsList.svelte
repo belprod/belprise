@@ -56,7 +56,7 @@
             <td class="table__num">{collection.videoCount}</td>
             <td>
               {#if collection.link}
-                {LINK_STATUS[collection.link.status]}{collection.link.hasPassword ? ' · protégé' : ''}
+                <span class="link-state"><span class={['dot', { 'dot--on': collection.link.status === 'active' }]} aria-hidden="true"></span>{LINK_STATUS[collection.link.status]}{collection.link.hasPassword ? ' · protégé' : ''}</span>
               {/if}
             </td>
             <td class="muted">{formatDate(collection.updatedAt)}</td>
@@ -71,6 +71,12 @@
 {/if}
 
 <style>
+  .link-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
   .count {
     margin-top: 12px;
     font-size: 13px;

@@ -656,3 +656,27 @@
   font-size: 15px;
   font-weight: 600;
 }
+
+/* Inside a side panel (3.3): a subtitle, a logo beside its actions */
+.drawer-subtitle {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.logo-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.logo-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.narrow {
+  max-width: 640px;
+}

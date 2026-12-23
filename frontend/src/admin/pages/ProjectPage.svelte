@@ -172,9 +172,6 @@
 {/if}
 
 <style>
-  .narrow {
-    max-width: 640px;
-  }
 
   .rename {
     display: flex;

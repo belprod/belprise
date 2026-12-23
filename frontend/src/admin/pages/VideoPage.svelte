@@ -303,9 +303,6 @@
 {/if}
 
 <style>
-  .narrow {
-    max-width: 640px;
-  }
 
   .tags {
     display: flex;

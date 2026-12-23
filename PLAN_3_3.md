@@ -1,6 +1,6 @@
 # belprise 3.3 — plan d'action : parcours de l'administration, clôture des révisions, vues vignettes
 
-> Statut : **décisions du 23 décembre 2026**. P0 à P5 réalisées (maquette validée) ; P4 à finir sur les collections, les transferts, le tableau de bord et les révisions ; P6 à venir.
+> Statut : **décisions du 23 décembre 2026**. P0 à P5 réalisées (maquette validée) ; P6 (publication) en préparation.
 > Point de départ : 3.2.0 publiée (commit `4309d49`). Version visée : **3.3.0** (aucune réinstallation ni opération manuelle).
 > Référence : [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md) §5.1, §5.3, §5.5, §5.7, §5.7 bis, §5.11, §6, §10.6.
 

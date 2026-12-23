@@ -384,9 +384,6 @@
 
 
 
-  .narrow {
-    max-width: 640px;
-  }
 
   .client-head {
     display: flex;
@@ -444,24 +441,8 @@
     text-decoration: underline;
   }
 
-  .drawer-subtitle {
-    margin: 0 0 10px;
-    font-size: 13px;
-    font-weight: 600;
-  }
 
-  .logo-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 16px;
-  }
 
-  .logo-row__body {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-  }
 
   @media (max-width: 640px) {
     .client-head {

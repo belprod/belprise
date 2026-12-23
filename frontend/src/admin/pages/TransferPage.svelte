@@ -4,6 +4,9 @@
   import { formatBytes, formatDate, formatLongDate, formatRelative, formatSeconds, formatSpeed, plural } from '../../lib/format';
   import { navigate } from '../../lib/router.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
+  import ActionsMenu from '../components/ActionsMenu.svelte';
+  import Drawer from '../components/Drawer.svelte';
+  import Icon from '../components/Icon.svelte';
   import LinkPanel from '../components/LinkPanel.svelte';
   import PageHead from '../components/PageHead.svelte';
   import { current, readOnly } from '../current.svelte';
@@ -39,6 +42,7 @@
   let actionError = $state('');
   let actionStatus = $state('');
   let confirmDelete = $state(false);
+  let editing = $state(false);
   let resumeError = $state('');
   let resumeBusy = $state(false);
 
@@ -128,6 +132,7 @@
     actionError = '';
     try {
       fill(await api<Transfer>('PATCH', `/api/admin/transfers/${transfer.id}`, { title: editTitle, message: editMessage }));
+      editing = false;
       saved = true;
     } catch (e) {
       actionError = userMessage(e, 'Enregistrement impossible.');
@@ -260,146 +265,154 @@
 {:else if transfer === null}
   <p class="loading">Chargement…</p>
 {:else}
-  <PageHead eyebrow="Transfert" title={transfer.title} back={{ href: '/admin/transfers', label: 'Transferts' }} />
-  <p class="summary">
-    <span class="pill {STATE_PILLS[transfer.state]}">{STATE_LABELS[transfer.state]}</span>
-    {plural(transfer.fileCount, 'fichier')} · {formatBytes(transfer.size)} · par {transfer.author.name}
-    {#if transfer.sentAt}· envoyé le {formatDate(transfer.sentAt)}{/if}
-  </p>
-
-  <div class="panels">
-    {#if transfer.state === 'uploading'}
-      <section class="panel" aria-labelledby="{uid}-upload-title">
-        <h2 class="panel__title" id="{uid}-upload-title">Envoi</h2>
-        {#if job}
-          <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.floor((job.sent / Math.max(1, job.size)) * 100)} aria-label="Envoi">
-            <span style:width="{(job.sent / Math.max(1, job.size)) * 100}%"></span>
-          </div>
-          <p class="panel__text" role="status">
-            {job.message}
-            {#if running && job.speed > 0}· {formatSpeed(job.speed)}{#if job.eta !== null} · encore {formatSeconds(job.eta)}{/if}{/if}
-          </p>
-          <div class="form-actions">
-            {#if running}
-              <button class="btn btn--small" type="button" onclick={() => transferUploads.cancel(job)}>Interrompre</button>
-            {:else if job.state === 'error'}
-              <button class="btn btn--small btn--primary" type="button" onclick={() => transferUploads.retry(job)}>Reprendre</button>
-            {/if}
-          </div>
-        {:else}
-          <p class="panel__text">
-            L’envoi a été interrompu ({formatBytes(transfer.files.reduce((s, f) => s + f.bytesReceived, 0))} reçus sur {formatBytes(transfer.size)}).
-            Choisissez à nouveau les mêmes fichiers ou le même dossier pour le reprendre là où il s’est arrêté.
-            Sans reprise, il est effacé 24 heures après son début.
-          </p>
-          {#if !demo}
-            <div
-              class={['drop can-edit', { 'drop--over': dragging }]}
-              role="group"
-              aria-label="Reprendre l’envoi"
-              ondragover={(e) => {
-                if (e.dataTransfer?.types.includes('Files')) {
-                  e.preventDefault();
-                  dragging = true;
-                }
-              }}
-              ondragleave={(e) => {
-                if (e.currentTarget === e.target) dragging = false;
-              }}
-              ondrop={(e) => onDrop(e, resume)}
-            >
-              {@render picker('resume', resume, resumeBusy)}
-            </div>
-          {/if}
-          {#if resumeBusy}<p class="panel__text" role="status">Recherche des fichiers…</p>{/if}
-          {#if resumeError}<p class="form-error" role="alert">{resumeError}</p>{/if}
+  <PageHead
+    eyebrow={`${plural(transfer.fileCount, 'fichier')} · ${formatBytes(transfer.size)} · par ${transfer.author.name}${transfer.sentAt ? ` · envoyé le ${formatDate(transfer.sentAt)}` : ''}`}
+    title={transfer.title}
+    crumbs={[{ href: '/admin/transfers', label: 'Transferts' }]}
+  >
+    {#snippet actions()}
+      {#if !readOnly()}
+        {#if transfer!.state === 'active' || transfer!.state === 'disabled'}
+          <button class="btn" type="button" onclick={extend} title="Les fichiers restent disponibles 30 jours à partir d’aujourd’hui.">Repartir sur 30 jours</button>
         {/if}
-        <div class="can-edit">
-          <button class="btn btn--small" type="button" onclick={() => (confirmDelete = true)}>Annuler ce transfert…</button>
-        </div>
-      </section>
-    {/if}
-
-    {#if transfer.link}
-      <LinkPanel
-        bind:link={transfer.link}
-        expiry={false}
-        title="Lien de téléchargement"
-        description="Copiez ce lien et envoyez-le à votre destinataire : il télécharge les fichiers sans compte. Aucun e-mail n’est envoyé par belprise."
-      />
-    {/if}
-
-    {#if transfer.state === 'active' || transfer.state === 'disabled'}
-      <section class="panel" aria-labelledby="{uid}-expiry-title">
-        <h2 class="panel__title" id="{uid}-expiry-title">Échéance</h2>
-        {#if transfer.expiresAt}
-          <p>
-            Disponible jusqu’au <strong>{formatLongDate(transfer.expiresAt)}</strong> —
-            <span class={{ soon: daysLeft(transfer.expiresAt) < SOON_DAYS }}>{expiresIn(transfer.expiresAt)}</span>.
-          </p>
+        {#if transfer!.state !== 'expired' && transfer!.state !== 'deleted'}
+          <button class="btn" type="button" onclick={() => (editing = true)}><Icon name="pencil" />Modifier</button>
         {/if}
-        <p class="panel__text">À l’échéance, les fichiers sont effacés et le lien affiche « Ce lien a expiré ».</p>
-        <div class="form-actions can-edit">
-          <button class="btn btn--small btn--primary" type="button" onclick={extend}>Repartir sur 30 jours</button>
-          <button class="btn btn--small" type="button" onclick={() => (confirmDelete = true)}>Supprimer maintenant…</button>
-        </div>
-        <p class="saved" role="status">{actionStatus}</p>
-        {#if actionError}<p class="form-error" role="alert">{actionError}</p>{/if}
-      </section>
-    {/if}
-
-    {#if transfer.state === 'expired' || transfer.state === 'deleted'}
-      <section class="panel" aria-labelledby="{uid}-trace-title">
-        <h2 class="panel__title" id="{uid}-trace-title">{transfer.state === 'expired' ? 'Transfert expiré' : 'Transfert supprimé'}</h2>
-        <p class="panel__text">
-          Les fichiers ont été effacés le {formatLongDate(transfer.erasedAt!)}. Le lien affiche « Ce lien a expiré ».
-          {#if transfer.traceUntil}Cette trace disparaît le {formatLongDate(transfer.traceUntil)}.{/if}
-        </p>
-        <div class="can-edit">
-          <button class="btn btn--small" type="button" onclick={() => (confirmDelete = true)}>Effacer la trace…</button>
-        </div>
-      </section>
-    {/if}
-
-    <section class="panel" aria-labelledby="{uid}-downloads-title">
-      <h2 class="panel__title" id="{uid}-downloads-title">Téléchargements</h2>
-      <p class="downloads">{downloadsLabel(transfer.downloads)}</p>
-      {#if transfer.firstDownloadAt}
-        <p class="panel__text">
-          Premier : {formatRelative(transfer.firstDownloadAt)}{#if transfer.lastDownloadAt && transfer.lastDownloadAt !== transfer.firstDownloadAt}{' '}
-            · dernier : {formatRelative(transfer.lastDownloadAt)}{/if}.
-        </p>
+        <ActionsMenu
+          label="Plus d’actions sur le transfert"
+          items={[
+            {
+              label: transfer!.state === 'uploading' ? 'Annuler ce transfert…' : transfer!.state === 'active' || transfer!.state === 'disabled' ? 'Supprimer maintenant…' : 'Effacer la trace…',
+              danger: true,
+              onSelect: () => (confirmDelete = true),
+            },
+          ]}
+        />
       {/if}
-      <p class="panel__text">Un téléchargement repris après une coupure ne compte qu’une fois. Ni adresse IP ni appareil ne sont enregistrés.</p>
-    </section>
+    {/snippet}
+    {#snippet below()}
+      <div><span class="pill {STATE_PILLS[transfer!.state]}">{STATE_LABELS[transfer!.state]}</span></div>
+    {/snippet}
+  </PageHead>
+  <p class="saved" role="status">{actionStatus}</p>
+  {#if actionError}<p class="form-error" role="alert">{actionError}</p>{/if}
 
-    {#if transfer.state !== 'expired' && transfer.state !== 'deleted'}
-      <form class="panel" onsubmit={saveText} novalidate>
-        <fieldset class="fieldset-contents" disabled={readOnly()}>
-        <h2 class="panel__title">Présentation</h2>
-        <div class="form-grid">
-          <div class="field">
-            <label class="field__label" for="{uid}-edit-title">Titre</label>
-            <input class="input" id="{uid}-edit-title" maxlength="200" bind:value={editTitle} />
-          </div>
-          <div class="field">
-            <label class="field__label" for="{uid}-edit-message">Message</label>
-            <textarea class="input textarea" id="{uid}-edit-message" maxlength={MESSAGE_LENGTH} bind:value={editMessage}></textarea>
-          </div>
+  {#if transfer.state === 'uploading'}
+    <section class="panel" aria-labelledby="{uid}-upload-title">
+      <h2 class="panel__title" id="{uid}-upload-title">Envoi</h2>
+      {#if job}
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.floor((job.sent / Math.max(1, job.size)) * 100)} aria-label="Envoi">
+          <span style:width="{(job.sent / Math.max(1, job.size)) * 100}%"></span>
         </div>
-        <div class="form-actions can-edit">
-          <button class="btn btn--primary" type="submit" disabled={saving}>Enregistrer</button>
-          <span class="saved" role="status">{saved ? 'Enregistré' : ''}</span>
+        <p class="panel__text" role="status">
+          {job.message}
+          {#if running && job.speed > 0}· {formatSpeed(job.speed)}{#if job.eta !== null} · encore {formatSeconds(job.eta)}{/if}{/if}
+        </p>
+        <div class="form-actions">
+          {#if running}
+            <button class="btn btn--small" type="button" onclick={() => transferUploads.cancel(job)}>Interrompre</button>
+          {:else if job.state === 'error'}
+            <button class="btn btn--small btn--primary" type="button" onclick={() => transferUploads.retry(job)}>Reprendre</button>
+          {/if}
         </div>
-        </fieldset>
-      </form>
-    {:else if transfer.message}
-      <section class="panel">
-        <h2 class="panel__title">Message</h2>
-        <p class="message">{transfer.message}</p>
-      </section>
+      {:else}
+        <p class="panel__text">
+          L’envoi a été interrompu ({formatBytes(transfer.files.reduce((s, f) => s + f.bytesReceived, 0))} reçus sur {formatBytes(transfer.size)}).
+          Choisissez à nouveau les mêmes fichiers ou le même dossier pour le reprendre là où il s’est arrêté.
+          Sans reprise, il est effacé 24 heures après son début.
+        </p>
+        {#if !demo}
+          <div
+            class={['drop can-edit', { 'drop--over': dragging }]}
+            role="group"
+            aria-label="Reprendre l’envoi"
+            ondragover={(e) => {
+              if (e.dataTransfer?.types.includes('Files')) {
+                e.preventDefault();
+                dragging = true;
+              }
+            }}
+            ondragleave={(e) => {
+              if (e.currentTarget === e.target) dragging = false;
+            }}
+            ondrop={(e) => onDrop(e, resume)}
+          >
+            {@render picker('resume', resume, resumeBusy)}
+          </div>
+        {/if}
+        {#if resumeBusy}<p class="panel__text" role="status">Recherche des fichiers…</p>{/if}
+        {#if resumeError}<p class="form-error" role="alert">{resumeError}</p>{/if}
+      {/if}
+    </section>
+  {/if}
+
+
+  {#if transfer.link}
+    <LinkPanel
+      bind:link={transfer.link}
+      expiry={false}
+      title="Lien de téléchargement"
+      description="Copiez ce lien et envoyez-le à votre destinataire : il télécharge les fichiers sans compte. Aucun e-mail n’est envoyé par belprise."
+    />
+  {/if}
+
+  <dl class="facts">
+    {#if (transfer.state === 'active' || transfer.state === 'disabled') && transfer.expiresAt}
+      <div class="fact">
+        <dt>Échéance</dt>
+        <dd>
+          <strong>{formatLongDate(transfer.expiresAt)}</strong>
+          <span class={['muted', { soon: daysLeft(transfer.expiresAt) < SOON_DAYS }]}>{expiresIn(transfer.expiresAt)}</span>
+        </dd>
+        <dd class="fact__hint">À l’échéance, les fichiers sont effacés et le lien affiche « Ce lien a expiré ».</dd>
+      </div>
     {/if}
-  </div>
+    {#if transfer.state === 'expired' || transfer.state === 'deleted'}
+      <div class="fact">
+        <dt>{transfer.state === 'expired' ? 'Expiré' : 'Supprimé'}</dt>
+        <dd><strong>Fichiers effacés le {formatLongDate(transfer.erasedAt!)}</strong></dd>
+        <dd class="fact__hint">
+          Le lien affiche « Ce lien a expiré ».{#if transfer.traceUntil}{' '}Cette trace disparaît le {formatLongDate(transfer.traceUntil)}.{/if}
+        </dd>
+      </div>
+    {/if}
+    <div class="fact">
+      <dt>Téléchargements</dt>
+      <dd><strong>{downloadsLabel(transfer.downloads)}</strong>
+        {#if transfer.firstDownloadAt}
+          <span class="muted">
+            premier {formatRelative(transfer.firstDownloadAt)}{#if transfer.lastDownloadAt && transfer.lastDownloadAt !== transfer.firstDownloadAt}{' '}· dernier {formatRelative(transfer.lastDownloadAt)}{/if}
+          </span>
+        {/if}
+      </dd>
+      <dd class="fact__hint">Un téléchargement repris après une coupure ne compte qu’une fois. Ni adresse IP ni appareil ne sont enregistrés.</dd>
+    </div>
+  </dl>
+
+  {#if transfer.message}
+    <blockquote class="message">{transfer.message}</blockquote>
+  {/if}
+
+  <Drawer bind:open={editing} title="Modifier le transfert">
+    <form onsubmit={saveText} novalidate>
+      <fieldset class="fieldset-contents" disabled={readOnly()}>
+      <div class="form-grid">
+        <div class="field">
+          <label class="field__label" for="{uid}-edit-title">Titre</label>
+          <input class="input" id="{uid}-edit-title" maxlength="200" bind:value={editTitle} />
+        </div>
+        <div class="field">
+          <label class="field__label" for="{uid}-edit-message">Message</label>
+          <textarea class="input textarea" id="{uid}-edit-message" maxlength={MESSAGE_LENGTH} bind:value={editMessage}></textarea>
+        </div>
+      </div>
+      <div class="form-actions can-edit">
+        <button class="btn btn--primary" type="submit" disabled={saving}>Enregistrer</button>
+        <span class="saved" role="status">{saved ? 'Enregistré' : ''}</span>
+      </div>
+      </fieldset>
+    </form>
+  </Drawer>
 
   {#if transfer.files.length}
     <section class="files-panel" aria-labelledby="{uid}-list-title">
@@ -545,7 +558,53 @@
   }
 
   .message {
+    margin: 0;
+    padding: 4px 0 4px 16px;
+    border-left: 2px solid var(--border-strong);
+    color: var(--text-soft);
     white-space: pre-wrap;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 0;
+  }
+
+  .fact {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .fact dt {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .fact dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .fact strong {
+    font-size: 16px;
+  }
+
+  .fact__hint {
+    font-size: 12.5px !important;
+    color: var(--text-muted);
   }
 
   .files-panel {

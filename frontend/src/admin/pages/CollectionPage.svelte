@@ -5,12 +5,16 @@
   import { AA_TEXT, contrastRatio, formatRatio } from '../../lib/contrast';
   import { plural } from '../../lib/format';
   import { navigate } from '../../lib/router.svelte';
+  import ActionsMenu from '../components/ActionsMenu.svelte';
+  import ClientLogo from '../components/ClientLogo.svelte';
   import ColorField from '../components/ColorField.svelte';
   import Combobox from '../components/Combobox.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
+  import Drawer from '../components/Drawer.svelte';
+  import Icon from '../components/Icon.svelte';
   import LinkPanel from '../components/LinkPanel.svelte';
   import PageHead from '../components/PageHead.svelte';
-  import { current, readOnly } from '../current.svelte';
+  import { canDelete, current, readOnly } from '../current.svelte';
   import type { Collection, CollectionVideo, Video } from '../types';
 
   /** null: creation page */
@@ -40,6 +44,7 @@
   let logoBusy = $state(false);
   let logoError = $state('');
   let confirmDelete = $state(false);
+  let customizing = $state(false);
 
   // Selection
   let catalog = $state<Video[]>([]);
@@ -249,99 +254,108 @@
 {:else if id !== null && collection === null}
   <p class="loading">Chargement…</p>
 {:else}
-  <PageHead
-    eyebrow="Collection"
-    title={collection ? collection.title : 'Nouvelle collection'}
-    back={{ href: '/admin/collections', label: 'Collections' }}
-  />
-
-  <div class="panels">
-    <form class="panel" onsubmit={save} novalidate>
-      <fieldset class="fieldset-contents" disabled={readOnly()}>
-      <h2 class="panel__title">Présentation</h2>
-      <div class="form-grid">
-        <div class="field">
-          <label class="field__label" for="collection-title">Titre</label>
-          <input class="input" id="collection-title" required maxlength="160" aria-invalid={invalidField === 'title'} bind:value={title} />
-        </div>
-        <div class="field">
-          <label class="field__label" for="collection-intro">Introduction</label>
-          <textarea class="input textarea" id="collection-intro" maxlength="2000" bind:value={introduction}></textarea>
-        </div>
-        <div class="colors">
-          <ColorField label="Fond" bind:value={bgColor} />
-          <ColorField label="Texte" bind:value={textColor} />
-          <ColorField label="Accent" bind:value={accentColor} />
-        </div>
-
-        <div class="preview" style:background={bgColor} style:color={textColor} aria-hidden="true">
-          <span class="preview__eyebrow">// {plural(videos.length, 'vidéo')}</span>
-          <span class="preview__title">{title || 'Titre de la collection'}</span>
-          <span class="preview__bar" style:background={accentColor}></span>
-        </div>
-        <p class={["contrast", { 'contrast--low': ratio < AA_TEXT }]}>
-          {#if ratio < AA_TEXT}
-            Contraste insuffisant entre le texte et le fond : {formatRatio(ratio)}, le minimum WCAG AA est 4,5:1.
-          {:else}
-            Contraste texte / fond : {formatRatio(ratio)} (WCAG AA respecté).
-          {/if}
-        </p>
+  {#snippet settings()}
+  <form class="settings" onsubmit={save} novalidate>
+    <fieldset class="fieldset-contents" disabled={readOnly()}>
+    <div class="form-grid">
+      <div class="field">
+        <label class="field__label" for="collection-title">Titre</label>
+        <input class="input" id="collection-title" required maxlength="160" aria-invalid={invalidField === 'title'} bind:value={title} />
+      </div>
+      <div class="field">
+        <label class="field__label" for="collection-intro">Introduction</label>
+        <textarea class="input textarea" id="collection-intro" maxlength="2000" bind:value={introduction}></textarea>
+      </div>
+      <div class="colors">
+        <ColorField label="Fond" bind:value={bgColor} />
+        <ColorField label="Texte" bind:value={textColor} />
+        <ColorField label="Accent" bind:value={accentColor} />
       </div>
 
-      {#if formError}
-        <p class="form-error" role="alert">{formError}</p>
-      {/if}
-      <div class="form-actions can-edit">
-        <button class="btn btn--primary" type="submit" disabled={saving}>{collection ? 'Enregistrer' : 'Créer la collection'}</button>
-        <span class="saved" role="status">{saved ? 'Enregistré' : ''}</span>
+      <div class="preview" style:background={bgColor} style:color={textColor} aria-hidden="true">
+        <span class="preview__eyebrow">// {plural(videos.length, 'vidéo')}</span>
+        <span class="preview__title">{title || 'Titre de la collection'}</span>
+        <span class="preview__bar" style:background={accentColor}></span>
       </div>
-      </fieldset>
-    </form>
-
-    {#if collection}
-      <div class="stack">
-        {#if collection.link}
-          <LinkPanel
-            bind:link={collection.link}
-            title="Lien de la collection"
-            description="Lecture seule : les vidéos choisies, sans révision ni téléchargement."
-          />
+      <p class={["contrast", { 'contrast--low': ratio < AA_TEXT }]}>
+        {#if ratio < AA_TEXT}
+          Contraste insuffisant entre le texte et le fond : {formatRatio(ratio)}, le minimum WCAG AA est 4,5:1.
+        {:else}
+          Contraste texte / fond : {formatRatio(ratio)} (WCAG AA respecté).
         {/if}
+      </p>
+    </div>
 
-        <section class="panel" aria-labelledby="logo-title">
-          <h2 class="panel__title" id="logo-title">Logo</h2>
-          <div class="logo-box" style:background={collection.bgColor}>
-            {#if collection.logoUrl}
-              <img src={collection.logoUrl} alt="Logo de la collection {collection.title}" />
-            {:else}
-              <span style:color={collection.textColor}>Aucun logo</span>
-            {/if}
-          </div>
-          <p class="panel__text">SVG, PNG ou WebP, 2 Mo au plus. Il remplace la marque belprise sur la page de la collection.</p>
-          {#if logoError}<p class="form-error" role="alert">{logoError}</p>{/if}
-          <div class="form-actions can-edit">
-            {#if isDemo(current.session)}
-              <span class="muted">Dans la démo, l’envoi de logo est désactivé.</span>
-            {:else}
-            <label class={["btn btn--small file-button", { 'file-button--busy': logoBusy }]}>
-              {collection.logoUrl ? 'Remplacer' : 'Choisir un fichier'}
-              <input
-                class="visually-hidden"
-                type="file"
-                accept=".svg,.png,.webp,image/svg+xml,image/png,image/webp"
-                disabled={logoBusy}
-                onchange={uploadLogo}
-              />
-            </label>
-            {/if}
-            {#if collection.logoUrl}
-              <button class="btn btn--small" type="button" disabled={logoBusy} onclick={removeLogo}>Retirer</button>
-            {/if}
-          </div>
-        </section>
-      </div>
+    {#if formError}
+      <p class="form-error" role="alert">{formError}</p>
     {/if}
-  </div>
+    <div class="form-actions can-edit">
+      <button class="btn btn--primary" type="submit" disabled={saving}>{collection ? 'Enregistrer' : 'Créer la collection'}</button>
+      <span class="saved" role="status">{saved ? 'Enregistré' : ''}</span>
+    </div>
+    </fieldset>
+  </form>
+  {/snippet}
+
+  {#if collection === null}
+    <PageHead eyebrow="Collections" title="Nouvelle collection" back={{ href: '/admin/collections', label: 'Collections' }} />
+    <div class="panel narrow">{@render settings()}</div>
+  {:else}
+    <PageHead
+      eyebrow={`${plural(videos.length, 'vidéo')} · lecture seule`}
+      title={collection.title}
+      crumbs={[{ href: '/admin/collections', label: 'Collections' }]}
+    >
+      {#snippet actions()}
+        {#if collection!.logoUrl}<ClientLogo url={collection!.logoUrl} name={collection!.title} size="sm" />{/if}
+        <button class="btn" type="button" onclick={() => (customizing = true)}><Icon name="brush" />{readOnly() ? 'Présentation' : 'Personnaliser'}</button>
+        {#if canDelete()}
+          <ActionsMenu label="Plus d’actions sur la collection" items={[{ label: 'Supprimer la collection…', danger: true, onSelect: () => (confirmDelete = true) }]} />
+        {/if}
+      {/snippet}
+    </PageHead>
+
+    {#if collection.link}
+      <LinkPanel
+        bind:link={collection.link}
+        title="Lien de la collection"
+        description="Lecture seule : les vidéos choisies, sans révision ni téléchargement."
+      />
+    {/if}
+
+    <Drawer bind:open={customizing} title="Personnaliser la collection">
+      <section class="logo-section" aria-labelledby="logo-title">
+        <h3 class="drawer-subtitle" id="logo-title">Logo</h3>
+        <div class="logo-row">
+        <ClientLogo url={collection.logoUrl} name={collection.title} size="lg" />
+        <div class="logo-row__body">
+        <p class="panel__text">SVG, PNG ou WebP, 2 Mo au plus. Il remplace la marque belprise sur la page de la collection.</p>
+        {#if logoError}<p class="form-error" role="alert">{logoError}</p>{/if}
+        <div class="form-actions can-edit">
+          {#if isDemo(current.session)}
+            <span class="muted">Dans la démo, l’envoi de logo est désactivé.</span>
+          {:else}
+          <label class={["btn btn--small file-button", { 'file-button--busy': logoBusy }]}>
+            {collection.logoUrl ? 'Remplacer' : 'Choisir un fichier'}
+            <input
+              class="visually-hidden"
+              type="file"
+              accept=".svg,.png,.webp,image/svg+xml,image/png,image/webp"
+              disabled={logoBusy}
+              onchange={uploadLogo}
+            />
+          </label>
+          {/if}
+          {#if collection.logoUrl}
+            <button class="btn btn--small" type="button" disabled={logoBusy} onclick={removeLogo}>Retirer</button>
+          {/if}
+        </div>
+        </div>
+        </div>
+      </section>
+      {@render settings()}
+    </Drawer>
+  {/if}
 
   {#if collection}
     <section class="panel selection" aria-labelledby="selection-title">
@@ -416,13 +430,6 @@
       {/if}
     </section>
 
-    <section class="panel danger can-delete" aria-labelledby="danger-title">
-      <h2 class="panel__title" id="danger-title">Supprimer</h2>
-      <p class="panel__text">Le lien cesse de fonctionner. Les vidéos elles-mêmes ne sont pas touchées.</p>
-      <div class="form-actions">
-        <button class="btn btn--small" type="button" onclick={() => (confirmDelete = true)}>Supprimer la collection…</button>
-      </div>
-    </section>
 
     <ConfirmDialog bind:open={confirmDelete} title="Supprimer « {collection.title} » ?" confirmLabel="Supprimer" danger onConfirm={remove}>
       <p>Le lien de la collection cessera de fonctionner. Les vidéos restent en place.</p>
@@ -431,12 +438,6 @@
 {/if}
 
 <style>
-  .stack {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-width: 0;
-  }
 
   .colors {
     display: grid;
@@ -485,22 +486,7 @@
     color: color-mix(in srgb, var(--status-changes) var(--status-ink, 100%), var(--text));
   }
 
-  .logo-box {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 120px;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    font-size: 13px;
-  }
 
-  .logo-box img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-  }
 
   .file-button {
     cursor: pointer;
@@ -514,9 +500,8 @@
     opacity: 0.55;
   }
 
-  .selection,
-  .danger {
-    margin-top: 16px;
+  .selection {
+    margin-top: 4px;
   }
 
   .picker {
