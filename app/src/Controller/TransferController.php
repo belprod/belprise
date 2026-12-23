@@ -43,7 +43,7 @@ final class TransferController
      */
     public static function online(Services $services, string $key): ?array
     {
-        $link = $services->links()->findByKey($key);
+        $link = $services->linkByKey($key);
         if ($link === null || $link['type'] !== 'transfer' || !$services->linkAccess()->isUsable($link)) {
             return null;
         }

@@ -366,19 +366,20 @@
         <section class="panel" aria-labelledby="encoding-title">
           <h2 class="panel__title" id="encoding-title">Préparation des versions de lecture</h2>
           <p class="panel__text">
-            La version 720p que lisent les clients. Dans le navigateur, l’administrateur garde la page ouverte après l’envoi ; sur le serveur,
-            elle est encodée en arrière-plan par la tâche planifiée, une vidéo à la fois.
+            La version 720p que lisent les clients. Dans le navigateur, l’utilisateur garde la page ouverte après l’envoi ; sur le serveur,
+            elle est encodée en arrière-plan par la tâche planifiée, une vidéo à la fois. Quand le serveur est autorisé, chaque
+            Administrateur et Éditeur choisit l’un ou l’autre au bas de son menu (« Navigateur » par défaut).
           </p>
           <fieldset class="field encoding">
             <legend class="field__label">Encodage</legend>
             <label class="check">
               <input type="radio" name="encoding-mode" value="browser" checked={overview.encoding.mode === 'browser'} disabled={encodingBusy} onchange={() => setEncoding({ mode: 'browser' })} />
-              <span><strong>Dans le navigateur</strong> <span class="muted">— aucun calcul sur le serveur</span></span>
+              <span><strong>Dans le navigateur seulement</strong> <span class="muted">— aucun calcul sur le serveur</span></span>
             </label>
             <label class="check">
               <input type="radio" name="encoding-mode" value="server" checked={overview.encoding.mode === 'server'} disabled={encodingBusy || !overview.encoding.ffmpeg} onchange={() => setEncoding({ mode: 'server' })} />
               <span>
-                <strong>Sur le serveur</strong>
+                <strong>Autoriser l’encodage sur le serveur</strong>
                 <span class="muted">— {overview.encoding.ffmpeg ? `${overview.encoding.ffmpeg.version}, ${overview.encoding.ffmpeg.path}` : 'FFmpeg est introuvable sur ce serveur'}</span>
               </span>
             </label>

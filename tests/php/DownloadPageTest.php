@@ -169,6 +169,7 @@ final class DownloadPageTest extends TransferTestCase
     public function testOnTheServerTheScheduledTaskPreparesTheVideoAndKeepsThePreviousOneUntilThen(): void
     {
         (new Settings($this->db()))->set(ServerEncoder::MODE_KEY, 'server');
+        $this->api('PATCH', '/api/admin/account/encoding', ['encoding' => 'server']);
         $page = $this->sendVideo(self::mp4());
         self::assertSame('queued', $page['video']['state']);
         self::assertNull($page['videoUrl'], 'nothing shown before the preparation');
@@ -205,6 +206,7 @@ final class DownloadPageTest extends TransferTestCase
     public function testARunningPreparationIsLeftToItsRunUnlessItStopped(): void
     {
         (new Settings($this->db()))->set(ServerEncoder::MODE_KEY, 'server');
+        $this->api('PATCH', '/api/admin/account/encoding', ['encoding' => 'server']);
         $this->sendVideo(self::mp4(1000));
         $this->db()->exec("UPDATE transfer_pages SET video_state = 'running', video_heartbeat = datetime('now')");
         self::assertNull($this->encoder()->runOne(time()), 'held by another run');

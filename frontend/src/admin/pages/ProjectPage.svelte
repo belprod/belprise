@@ -1,12 +1,17 @@
 <script lang="ts">
-  import { readOnly } from '../current.svelte';
+  import { canDelete, readOnly } from '../current.svelte';
   import { api, ApiError } from '../../lib/api';
-  import { formatDate } from '../../lib/format';
+  import { formatDate, plural } from '../../lib/format';
   import { followLink, navigate, queryId } from '../../lib/router.svelte';
+  import ActionsMenu from '../components/ActionsMenu.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import Combobox from '../components/Combobox.svelte';
   import DropImport from '../components/DropImport.svelte';
+  import Icon from '../components/Icon.svelte';
   import PageHead from '../components/PageHead.svelte';
+  import VideoCollection from '../components/VideoCollection.svelte';
+  import ViewToggle from '../components/ViewToggle.svelte';
+  import { readViewMode } from '../lists/viewMode';
   import type { Client, Project, Video } from '../types';
 
   /** null: creation page */
@@ -23,6 +28,13 @@
   let saved = $state(false);
   let formError = $state('');
   let confirmDelete = $state(false);
+  let renaming = $state(false);
+  let mode = $state(readViewMode('project'));
+  const todo = $derived(videos.reduce((n, v) => n + (v.todoCount ?? 0), 0));
+
+  function loadVideos(): void {
+    if (project) api<Video[]>('GET', `/api/admin/videos?project=${project.id}&archived=1`).then((list) => (videos = list)).catch(() => {});
+  }
 
   $effect(() => {
     if (id === null) {
@@ -54,6 +66,7 @@
       } else {
         project = await api<Project>('PATCH', `/api/admin/projects/${project.id}`, { name });
         saved = true;
+        renaming = false;
       }
     } catch (e) {
       formError = e instanceof ApiError ? e.message : 'Une erreur est survenue.';
@@ -79,32 +92,26 @@
   <p class="form-error" role="alert">{loadError}</p>
 {:else if id !== null && project === null}
   <p class="loading">Chargement…</p>
-{:else}
-  <PageHead
-    eyebrow={project ? `Projet · ${project.clientName}${project.archived ? ' · archivé' : ''}` : 'Projets'}
-    title={project ? project.name : 'Nouveau projet'}
-    back={project ? { href: `/admin/clients/${project.clientId}`, label: project.clientName } : { href: '/admin/projects', label: 'Projets' }}
-  />
+{:else if project === null}
+  <PageHead eyebrow="Projets" title="Nouveau projet" back={{ href: '/admin/projects', label: 'Projets' }} />
 
   <form class="panel narrow" onsubmit={save} novalidate>
     <fieldset class="fieldset-contents" disabled={readOnly()}>
     <div class="form-grid">
-      {#if project === null}
-        <div class="field">
-          <label class="field__label" for="project-client">Client</label>
-          <Combobox
-            id="project-client"
-            field
-            required
-            placeholder="Choisir un client"
-            bind:value={clientId}
-            options={clients.map((c) => ({ value: String(c.id), label: c.name }))}
-          />
-          {#if clients.length === 0}
-            <p class="field__hint">Aucun client : <a href="/admin/clients/new" onclick={followLink}>créez-en un</a> d’abord.</p>
-          {/if}
-        </div>
-      {/if}
+      <div class="field">
+        <label class="field__label" for="project-client">Client</label>
+        <Combobox
+          id="project-client"
+          field
+          required
+          placeholder="Choisir un client"
+          bind:value={clientId}
+          options={clients.map((c) => ({ value: String(c.id), label: c.name }))}
+        />
+        {#if clients.length === 0}
+          <p class="field__hint">Aucun client : <a href="/admin/clients/new" onclick={followLink}>créez-en un</a> d’abord.</p>
+        {/if}
+      </div>
       <div class="field">
         <label class="field__label" for="project-name">Nom du projet</label>
         <input class="input" id="project-name" required maxlength="160" bind:value={name} />
@@ -112,59 +119,56 @@
     </div>
     {#if formError}<p class="form-error" role="alert">{formError}</p>{/if}
     <div class="form-actions can-edit">
-      <button class="btn btn--primary" type="submit" disabled={saving}>{project ? 'Enregistrer' : 'Créer le projet'}</button>
-      {#if saved}<span class="saved" role="status">Enregistré</span>{/if}
+      <button class="btn btn--primary" type="submit" disabled={saving}>Créer le projet</button>
     </div>
     </fieldset>
   </form>
-
-  {#if project}
-    <section class="panel" aria-labelledby="videos-title">
-      <div class="panel__head">
-        <h2 class="panel__title" id="videos-title">Vidéos</h2>
-        <a class="btn btn--small btn--icon-plus can-edit" href="/admin/videos/new?project={project.id}" onclick={followLink}>Nouvelle vidéo</a>
-      </div>
-      <DropImport
-        projectId={project.id}
-        onCreated={() => api<Video[]>('GET', `/api/admin/videos?project=${project!.id}&archived=1`).then((list) => (videos = list)).catch(() => {})}
-      />
-      {#if videos.length === 0}
-        <p class="panel__text">Aucune vidéo pour l’instant.</p>
-      {:else}
-        <ul class="video-list">
-          {#each videos as video (video.id)}
-            <li>
-              <span class="mono muted">N° {video.number}</span>
-              <a class="table__main" href="/admin/videos/{video.id}" onclick={followLink}>{video.title}</a>
-              <span class="muted">· {formatDate(video.createdAt)}</span>
-              {#if video.archived}<span class="pill pill--off">Archivée</span>{/if}
-            </li>
-          {/each}
-        </ul>
+{:else}
+  <PageHead
+    eyebrow={`${plural(videos.length, 'vidéo')}${todo ? ` · ${plural(todo, 'révision')} à faire` : ''} · créé le ${formatDate(project.createdAt)}${project.archived ? ' · archivé' : ''}`}
+    title={project.name}
+    crumbs={[{ href: '/admin/clients', label: 'Clients' }, { href: `/admin/clients/${project.clientId}`, label: project.clientName }]}
+  >
+    {#snippet actions()}
+      {#if !readOnly()}
+        <button class="btn" type="button" onclick={() => (renaming = !renaming)}><Icon name="pencil" />Renommer</button>
+        <a class="btn" href="/admin/videos/new?project={project!.id}" onclick={followLink}><Icon name="plus" />Nouvelle vidéo</a>
+        <ActionsMenu
+          label="Plus d’actions sur le projet"
+          items={[
+            { label: project!.archived ? 'Désarchiver le projet' : 'Archiver le projet', onSelect: () => setArchived(!project!.archived) },
+            ...(canDelete() ? [{ label: 'Supprimer le projet…', danger: true, onSelect: () => (confirmDelete = true) }] : []),
+          ]}
+        />
       {/if}
-    </section>
+    {/snippet}
+    {#snippet below()}
+      {#if renaming}
+        <form class="rename" onsubmit={save} novalidate>
+          <label class="visually-hidden" for="project-name">Nom du projet</label>
+          <input class="input" id="project-name" required maxlength="160" bind:value={name} />
+          <button class="btn btn--primary btn--small" type="submit" disabled={saving}>Enregistrer</button>
+          <button class="btn btn--small" type="button" onclick={() => ((renaming = false), (name = project!.name))}>Annuler</button>
+        </form>
+        {#if formError}<p class="form-error" role="alert">{formError}</p>{/if}
+      {/if}
+      {#if saved}<span class="visually-hidden" role="status">Enregistré</span>{/if}
+    {/snippet}
+  </PageHead>
 
-    <section class="panel panel--danger" aria-labelledby="danger-title">
-      <h2 class="panel__title" id="danger-title">Archivage et suppression</h2>
-      <p class="panel__text">
-        Un projet archivé disparaît des listes ; ses liens continuent de fonctionner. La suppression efface ses vidéos, leurs
-        fichiers et leurs liens, définitivement.
-      </p>
-      <div class="form-actions">
-        <button class="btn btn--small can-edit" type="button" onclick={() => setArchived(!project!.archived)}>
-          {project.archived ? 'Désarchiver' : 'Archiver'}
-        </button>
-        <button class="btn btn--small can-delete" type="button" onclick={() => (confirmDelete = true)}>Supprimer le projet…</button>
-      </div>
-    </section>
+  <div class="bar">
+    <div class="bar__drop"><DropImport projectId={project.id} onCreated={loadVideos} /></div>
+    <ViewToggle bind:mode list="project" />
+  </div>
 
-    <ConfirmDialog bind:open={confirmDelete} title="Supprimer ce projet ?" confirmLabel="Supprimer définitivement" danger onConfirm={remove}>
-      <p>
-        « {project.name} » et ses {videos.length} vidéo(s) seront supprimés, avec leurs fichiers, leurs révisions et leurs liens.
-        Cette action est irréversible.
-      </p>
-    </ConfirmDialog>
-  {/if}
+  <VideoCollection {videos} {mode} context={false} empty="Aucune vidéo pour l’instant : glissez des masters ci-dessus." onChanged={loadVideos} />
+
+  <ConfirmDialog bind:open={confirmDelete} title="Supprimer ce projet ?" confirmLabel="Supprimer définitivement" danger onConfirm={remove}>
+    <p>
+      « {project.name} » et ses {videos.length} vidéo(s) seront supprimés, avec leurs fichiers, leurs révisions et leurs liens.
+      Cette action est irréversible.
+    </p>
+  </ConfirmDialog>
 {/if}
 
 <style>
@@ -172,20 +176,31 @@
     max-width: 640px;
   }
 
-  .video-list {
+  .rename {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 13.5px;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 640px;
+    margin-top: 6px;
   }
 
-  .video-list li {
+  .rename .input {
+    flex: 1 1 260px;
+  }
+
+  .bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
+  }
+
+  .bar__drop {
+    flex: 1 1 420px;
+    min-width: 0;
+  }
+
+  .bar__drop:empty {
+    display: none;
   }
 </style>

@@ -8,7 +8,6 @@
   import type { DownloadPageInfo, PageLink, PageLinkType, TransferBoot } from '../../transfer/types';
   import { ChunkSender } from '../chunks';
   import ColorField from '../components/ColorField.svelte';
-  import PageHead from '../components/PageHead.svelte';
   import { current } from '../current.svelte';
   import { fingerprint } from '../media/fingerprint';
   import { fileSource } from '../media/source';
@@ -206,7 +205,6 @@
   } as const;
 </script>
 
-<PageHead eyebrow="Transferts" title="Page de téléchargement" />
 
 {#if loadError}
   <p class="form-error" role="alert">{loadError}</p>

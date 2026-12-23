@@ -68,7 +68,7 @@ final class AccountReset
             . ucfirst($who) . ' a demandé la réinitialisation ' . $what . ' de votre compte belprise (' . $user['email'] . ").\n\n"
             . ($kind === 'password'
                 ? "Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure, une seule fois) :\n"
-                : "Ouvrez ce lien (valable 1 heure, une seule fois) et saisissez votre mot de passe : la double authentification sera désactivée. Vous pourrez la réactiver avec votre nouveau téléphone dans « Mon compte ».\n")
+                : "Ouvrez ce lien (valable 1 heure, une seule fois) et saisissez votre mot de passe : la double authentification sera désactivée. Vous pourrez la réactiver avec votre nouveau téléphone dans « Réglages › Mon compte ».\n")
             . $link . "\n\n"
             . "Si vous n’êtes pas au courant, ignorez ce message : rien ne change sans ce lien.\n\n"
             . "--\nBelprise, propulsé par belprod — https://belprod.fr\n",

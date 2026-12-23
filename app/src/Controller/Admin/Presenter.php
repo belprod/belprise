@@ -95,6 +95,10 @@ final class Presenter
             'status' => $row['status'] ?? null,
             'versionCount' => (int) ($row['version_count'] ?? 0),
             'lastVersion' => isset($row['last_version']) ? (int) $row['last_version'] : null,
+            // Cards (3.3): the latest published version's thumbnail, else the latest one's.
+            'thumbUrl' => ($row['cover_thumb'] ?? null) === null ? null : $this->signer->url((string) $row['cover_thumb']),
+            'durationSeconds' => isset($row['duration_seconds']) ? round((float) $row['duration_seconds'], 2) : null,
+            'todoCount' => (int) ($row['todo_count'] ?? 0),
             'lastActivityAt' => Dates::toIso((string) ($row['last_version_at'] ?? $row['created_at'])),
             'createdAt' => Dates::toIso((string) $row['created_at']),
         ];

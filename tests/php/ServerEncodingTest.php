@@ -49,6 +49,8 @@ final class ServerEncodingTest extends LifecycleTestCase
         $settings = new Settings($this->db());
         $settings->set(ServerEncoder::MODE_KEY, 'server');
         $settings->set(ServerEncoder::THREADS_KEY, (string) $threads);
+        // Allowed by the operator, then chosen by the user (3.3).
+        $this->api('PATCH', '/api/admin/account/encoding', ['encoding' => 'server']);
     }
 
     private function encoder(int $threads = 1, ?\Closure $now = null): ServerEncoder
@@ -281,5 +283,38 @@ final class ServerEncodingTest extends LifecycleTestCase
         // An organization's administrator cannot change it.
         $this->asAdmin();
         self::assertSame(401, $this->operator('PATCH', '/api/superadmin/encoding', ['mode' => 'browser'])->status);
+    }
+
+    /** 3.3: the operator allows the server, each user chooses; « Navigateur » by default. */
+    public function testEachUserChoosesTheEncodingOnlyWhenTheOperatorAllowsTheServer(): void
+    {
+        $session = $this->decode($this->request('GET', '/api/admin/session'));
+        self::assertSame(['browser', false], [$session['encoding'], $session['encodingAllowed']]);
+        $refused = $this->request('PATCH', '/api/admin/account/encoding', [
+            'X-CSRF-Token' => (string) ($this->session->data['csrf'] ?? ''), 'Content-Type' => 'application/json',
+        ], '{"encoding":"server"}');
+        self::assertSame(403, $refused->status, 'not allowed by the operator');
+        self::assertSame('browser', $this->db()->query('SELECT encoding FROM users')->fetchColumn());
+
+        (new Settings($this->db()))->set(ServerEncoder::MODE_KEY, 'server');
+        $session = $this->decode($this->request('GET', '/api/admin/session'));
+        self::assertSame(['browser', true], [$session['encoding'], $session['encodingAllowed']], 'the browser stays the default');
+        $version = $this->versionOf((int) $this->fixture['video']['id'], 1_000_000);
+        self::assertNull($this->version($version['id'])['encoding'], 'not queued');
+
+        self::assertSame('server', $this->api('PATCH', '/api/admin/account/encoding', ['encoding' => 'server'])['encoding']);
+        self::assertSame(422, $this->request('PATCH', '/api/admin/account/encoding', [
+            'X-CSRF-Token' => (string) ($this->session->data['csrf'] ?? ''), 'Content-Type' => 'application/json',
+        ], '{"encoding":"gpu"}')->status);
+        $queued = $this->versionOf((int) $this->fixture['video']['id'], 1_000_000);
+        self::assertSame('queued', $this->version($queued['id'])['encoding']['status']);
+
+        // The operator withdraws the server: the choice no longer counts.
+        (new Settings($this->db()))->set(ServerEncoder::MODE_KEY, 'browser');
+        $session = $this->decode($this->request('GET', '/api/admin/session'));
+        self::assertSame(['browser', false], [$session['encoding'], $session['encodingAllowed']]);
+        self::assertSame(409, $this->request('POST', '/api/admin/versions/' . $version['id'] . '/encode', [
+            'X-CSRF-Token' => (string) ($this->session->data['csrf'] ?? ''), 'Content-Type' => 'application/json',
+        ], '{}')->status);
     }
 }

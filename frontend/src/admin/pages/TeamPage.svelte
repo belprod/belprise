@@ -4,9 +4,11 @@
   import { formatDate, formatLongDate } from '../../lib/format';
   import ColorField from '../components/ColorField.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
-  import PageHead from '../components/PageHead.svelte';
   import { current } from '../current.svelte';
   import { ROLE_LABELS, type Role, type SessionOrganization, isDemo } from '../session';
+
+  // Two tabs of « Réglages » (3.3): the people, then the organization itself.
+  let { part }: { part: 'team' | 'organization' } = $props();
 
   interface Member {
     id: number;
@@ -317,8 +319,7 @@
   const demo = $derived(isDemo(current.session));
 </script>
 
-<PageHead eyebrow="Organisation" title="Équipe" />
-
+{#if part === 'team'}
 <div class="panels">
   <section class="panel panel--wide" aria-labelledby="members-title">
     <div class="panel__head">
@@ -453,6 +454,11 @@
     </form>
   {/if}
 
+  {/if}
+</div>
+{:else}
+<div class="panels">
+  {#if !demo}
   <section class="panel" aria-labelledby="security-title">
     <h2 class="panel__title" id="security-title">Sécurité de l’équipe</h2>
     <label class="check">
@@ -593,6 +599,8 @@
       {/each}
     </ul>
   </section>
+{/if}
+
 {/if}
 
 <ConfirmDialog

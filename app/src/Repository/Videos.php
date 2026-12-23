@@ -18,7 +18,14 @@ final class Videos
                 ORDER BY ve.number DESC LIMIT 1) AS status,
             (SELECT COUNT(*) FROM versions ve WHERE ve.video_id = v.id) AS version_count,
             (SELECT MAX(ve.number) FROM versions ve WHERE ve.video_id = v.id) AS last_version,
-            (SELECT MAX(ve.created_at) FROM versions ve WHERE ve.video_id = v.id) AS last_version_at
+            (SELECT MAX(ve.created_at) FROM versions ve WHERE ve.video_id = v.id) AS last_version_at,
+            (SELECT ve.thumb_path FROM versions ve WHERE ve.video_id = v.id AND ve.thumb_path IS NOT NULL
+                ORDER BY ve.is_published DESC, ve.number DESC LIMIT 1) AS cover_thumb,
+            (SELECT CAST(ve.duration_frames AS REAL) * ve.fps_den / ve.fps_num FROM versions ve
+                WHERE ve.video_id = v.id AND ve.duration_frames IS NOT NULL AND ve.fps_num IS NOT NULL
+                ORDER BY ve.number DESC LIMIT 1) AS duration_seconds,
+            (SELECT COUNT(*) FROM comments co JOIN versions ve ON ve.id = co.version_id
+                WHERE ve.video_id = v.id AND co.parent_id IS NULL AND co.deleted_at IS NULL AND co.status = 'todo') AS todo_count
         FROM videos v JOIN projects p ON p.id = v.project_id JOIN clients c ON c.id = p.client_id";
 
     /** @param int|null $org organization of the signed-in user: every query is limited to it (null: no limit, public pages) */

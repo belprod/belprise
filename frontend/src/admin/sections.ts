@@ -11,6 +11,7 @@ export type SectionId =
   | 'collections'
   | 'transfers'
   | 'team'
+  | 'organization'
   | 'download-page'
   | 'settings';
 
@@ -26,6 +27,8 @@ export interface Section {
   resource: boolean;
   /** Shown to administrators only */
   adminOnly?: boolean;
+  /** A tab of « Réglages » (3.3), reached from its single menu entry */
+  settingsTab?: boolean;
 }
 
 export const SECTIONS: readonly Section[] = [
@@ -36,18 +39,34 @@ export const SECTIONS: readonly Section[] = [
   { id: 'videos', path: `${ADMIN_BASE}/videos`, label: 'Vidéos', eyebrow: 'Vidéos', title: 'Vidéos', resource: true },
   { id: 'collections', path: `${ADMIN_BASE}/collections`, label: 'Collections', eyebrow: 'Prospects', title: 'Collections', resource: true },
   { id: 'transfers', path: `${ADMIN_BASE}/transfers`, label: 'Transferts', eyebrow: 'Fichiers', title: 'Transferts', resource: true },
-  { id: 'team', path: `${ADMIN_BASE}/team`, label: 'Équipe', eyebrow: 'Organisation', title: 'Équipe', resource: false, adminOnly: true },
+  { id: 'team', path: `${ADMIN_BASE}/team`, label: 'Équipe', eyebrow: 'Réglages', title: 'Équipe', resource: false, adminOnly: true, settingsTab: true },
+  {
+    id: 'organization',
+    path: `${ADMIN_BASE}/organization`,
+    label: 'Organisation',
+    eyebrow: 'Réglages',
+    title: 'Organisation',
+    resource: false,
+    adminOnly: true,
+    settingsTab: true,
+  },
   {
     id: 'download-page',
     path: `${ADMIN_BASE}/download-page`,
     label: 'Page de téléchargement',
-    eyebrow: 'Transferts',
+    eyebrow: 'Réglages',
     title: 'Page de téléchargement',
     resource: false,
     adminOnly: true,
+    settingsTab: true,
   },
-  { id: 'settings', path: `${ADMIN_BASE}/settings`, label: 'Mon compte', eyebrow: 'Réglages', title: 'Mon compte', resource: false },
+  { id: 'settings', path: `${ADMIN_BASE}/settings`, label: 'Mon compte', eyebrow: 'Réglages', title: 'Mon compte', resource: false, settingsTab: true },
 ];
+
+/** The tabs of « Réglages » a user may open, in order. */
+export function settingsTabs(isAdmin: boolean): Section[] {
+  return SECTIONS.filter((section) => section.settingsTab && (isAdmin || !section.adminOnly));
+}
 
 export type AdminRoute =
   | { section: Section; view: 'index' }

@@ -144,7 +144,7 @@ final class TransferLifecycle
         // The e-mail leads to the page of the transfer in the administration, never to the link itself.
         $url = $this->notices->adminUrl('/transfers/' . $transfer['id']);
         $body .= ($url === null ? '' : "\n\nFiche du transfert : " . $url)
-            . "\n\nVous recevez cet e-mail parce que vous l’avez choisi dans « Mon compte → E-mails ».";
+            . "\n\nVous recevez cet e-mail parce que vous l’avez choisi dans « Réglages › Mon compte › E-mails ».";
 
         return $this->notices->send([(string) $email], 'Belprise : ' . $subject, $body) > 0;
     }

@@ -34,6 +34,7 @@ use Belprise\Http\Router;
 use Belprise\Http\SessionStore;
 use Belprise\Security\BotBlocker;
 use Belprise\Security\Roles;
+use Belprise\Security\KeyBrake;
 use Belprise\Security\Keys;
 use Belprise\Security\SecurityHeaders;
 use Belprise\View\ErrorPages;
@@ -135,7 +136,20 @@ final class App
                 throw new HttpException(403, $refusal, ['demo' => true]);
             }
         }
-        $match = $this->router($request, $nonce)->match($request) ?? throw HttpException::notFound();
+        // Brake on wrong keys (§6, 3.3): a network that tried too many unknown
+        // keys gets the neutral 404 on every link address, valid ones included.
+        if (KeyBrake::isLinkPath($request->path)) {
+            $this->services->setKeyClient(Request::network($request->clientIp($this->config->trustedProxies)));
+            if ($this->services->keyBrake()->blocked((string) $this->services->keyClient())) {
+                throw HttpException::notFound();
+            }
+        }
+        $match = $this->router($request, $nonce)->match($request);
+        if ($match === null) {
+            // A link address no route accepts (malformed key) counts as a wrong key.
+            $this->services->keyMissed();
+            throw HttpException::notFound();
+        }
         [$handler, $params] = $match;
 
         if (str_starts_with($request->path, '/api/admin/')) {
@@ -203,7 +217,7 @@ final class App
         $r = new Router();
 
         // Admin pages and session
-        $admin = fn () => new AdminController($s->auth(), $s->csrf(), $s->shell(), $s->clientKey($ip), $s->organizations(), $s->quota(), $s->signer(), $s->encodingMode(...), $this->config->demo);
+        $admin = fn () => new AdminController($s->auth(), $s->csrf(), $s->shell(), $s->clientKey($ip), $s->organizations(), $s->quota(), $s->signer(), $s->encodingAllowed(...), $s->encodingMode(...), $this->config->demo);
         $r->get(AdminController::shellPattern(), fn (Request $q) => $admin()->shell($q, $nonce));
         $r->get('#^/api/admin/session$#', fn () => $admin()->session());
         $r->post('#^/api/admin/setup$#', fn (Request $q) => $admin()->setup($q));
@@ -216,6 +230,7 @@ final class App
         $r->post('#^/api/admin/totp/disable$#', fn (Request $q) => $admin()->totpDisable($q));
         $r->post('#^/api/admin/totp/recovery-codes$#', fn (Request $q) => $admin()->totpRecoveryCodes($q));
         $r->patch('#^/api/admin/account$#', fn (Request $q) => $admin()->updateAccount($q));
+        $r->patch('#^/api/admin/account/encoding$#', fn (Request $q) => $admin()->updateEncoding($q));
         $notifications = fn () => new NotificationsController($s);
         $r->get('#^/api/admin/account/notifications$#', fn () => $notifications()->show());
         $r->patch('#^/api/admin/account/notifications$#', fn (Request $q) => $notifications()->update($q));

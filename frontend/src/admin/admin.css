@@ -15,6 +15,28 @@
   text-decoration: none;
 }
 
+.page-head__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.page-head__crumbs a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.page-head__crumbs a:last-child {
+  color: var(--text-soft);
+}
+
+.page-head__crumbs a:hover {
+  color: var(--text);
+}
+
 .page-head__back:hover {
   color: var(--text);
 }
@@ -46,7 +68,19 @@
 .page-head__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Icon-only buttons (⋯, open, close): square, same height as the others. */
+.btn--icon {
+  width: var(--hit);
+  padding: 0;
+}
+
+.btn--icon.btn--small {
+  width: 36px;
+  padding: 0;
 }
 
 /* ---- Toolbar (search and filters) ------------------------------------------ */
@@ -252,6 +286,69 @@
 
 .muted {
   color: var(--text-muted);
+}
+
+/* ---- Selection in lists (3.3) ---------------------------------------------------
+   Check boxes appear on hover or keyboard focus, and stay once a row is checked;
+   always shown on a touch screen. */
+
+.select-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.select-box input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.selectable .select-box,
+.select-box--head {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.selectable:hover .select-box,
+.select-box:focus-within,
+.has-selection .select-box,
+.table:hover .select-box--head {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .selectable .select-box,
+  .select-box--head {
+    opacity: 1;
+  }
+}
+
+.table .table__check {
+  width: 44px;
+  padding-right: 0;
+  padding-left: 10px;
+}
+
+.table tr.is-selected td {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--text-muted);
+}
+
+.dot--on {
+  background: var(--status-approved);
 }
 
 /* ---- Panels (cards with a title) --------------------------------------------- */
@@ -551,4 +648,11 @@
 
 .admin:not([data-role='viewer']) .viewer-only {
   display: none !important;
+}
+
+/* Section title outside a panel (3.3) */
+.section-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
 }

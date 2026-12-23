@@ -22,7 +22,7 @@ final class AdminController
     public const ENTRY = 'src/admin/main.ts';
 
     /** Admin pages served by the single-page app (keep in sync with frontend/src/admin/sections.ts). */
-    public const SECTIONS = ['revisions', 'clients', 'projects', 'videos', 'collections', 'transfers', 'team', 'download-page', 'settings'];
+    public const SECTIONS = ['revisions', 'clients', 'projects', 'videos', 'collections', 'transfers', 'team', 'organization', 'download-page', 'settings'];
 
     /** Sections with a creation page (/new) and detail pages (/{id}). */
     public const RESOURCES = ['clients', 'projects', 'videos', 'collections', 'transfers'];
@@ -35,7 +35,9 @@ final class AdminController
         private readonly Organizations $organizations,
         private readonly Quota $quota,
         private readonly MediaSigner $signer,
-        /** @var (\Closure(): string)|null where the playback versions are encoded (§5.7 bis) */
+        /** @var (\Closure(): bool)|null the operator allows the encoding on the server (§5.7 bis) */
+        private readonly ?\Closure $encodingAllowed = null,
+        /** @var (\Closure(array<string, mixed>): string)|null where a user's playback versions are encoded */
         private readonly ?\Closure $encodingMode = null,
         /** Public demo (§5.16): the sign-in screen shows the accounts, the banner the next reset. */
         private readonly bool $demo = false,
@@ -159,6 +161,21 @@ final class AdminController
         return Response::json($this->sessionState());
     }
 
+    /** The user's own choice, « Navigateur » or « Serveur » (3.3): « Serveur » only when the operator allows it. */
+    public function updateEncoding(Request $request): Response
+    {
+        $mode = self::string($request->json(), 'encoding');
+        if (!in_array($mode, ['browser', 'server'], true)) {
+            throw new HttpException(422, 'Encodage inconnu.', ['field' => 'encoding']);
+        }
+        if ($mode === 'server' && ($this->encodingAllowed === null || !($this->encodingAllowed)())) {
+            throw new HttpException(403, 'L’encodage sur le serveur n’est pas autorisé sur cette installation.', ['field' => 'encoding']);
+        }
+        $this->auth->updateEncoding($mode);
+
+        return Response::json($this->sessionState());
+    }
+
     public function logout(): Response
     {
         $this->auth->logout();
@@ -199,7 +216,9 @@ final class AdminController
             'totpRequired' => $user === null && $this->auth->totpPending(),
             'totpEnabled' => $user !== null && $user['totp_secret'] !== null,
             // "browser" or "server": after an upload, the browser encodes, or the server's queue does (§5.7 bis).
-            'encoding' => $user === null || $this->encodingMode === null ? null : ($this->encodingMode)(),
+            'encoding' => $user === null || $this->encodingMode === null ? null : ($this->encodingMode)($user),
+            // The operator allows the server: Administrators and Editors see the selector (3.3).
+            'encodingAllowed' => $user !== null && $this->encodingAllowed !== null && ($this->encodingAllowed)(),
             // The organization asks for two-factor authentication: set it up before anything else (§5.7).
             'totpSetupRequired' => $this->auth->totpSetupRequired(),
             'recoveryCodesLeft' => $this->auth->recoveryCodesLeft(),

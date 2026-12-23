@@ -21,6 +21,12 @@
     const needle = normalize(query.trim());
     return needle ? library.filter((v) => normalize(`${v.title} ${v.number} ${v.projectName}`).includes(needle)) : library;
   });
+  // The library grouped by project (3.3), in the order the videos come.
+  const libraryGroups = $derived.by(() => {
+    const groups = new Map<string, LibraryVideo[]>();
+    for (const video of shownLibrary) groups.set(video.projectName, [...(groups.get(video.projectName) ?? []), video]);
+    return [...groups].map(([name, videos]) => ({ name, videos }));
+  });
   const total = $derived(shown.reduce((n, p) => n + p.videos.length, 0) + shownLibrary.length);
 </script>
 
@@ -48,7 +54,6 @@
       </span>
       <span class="vcard__line vcard__line--meta">
         {#if archivedAt}
-          <span class="archived">{video.projectName}</span>
           <span>archivée le {formatDate(archivedAt)}</span>
         {:else}
           <span class="status status--{video.status}">{VERSION_STATUS[video.status]}</span>
@@ -104,11 +109,16 @@
         <h2 class="project__name" id="library-title">Bibliothèque</h2>
         <span class="project__meta">Vos vidéos terminées, à revoir et à télécharger</span>
       </div>
-      <ul class="cards">
-        {#each shownLibrary as video (video.number)}
-          {@render vcard(video, false, false, video.archivedAt)}
-        {/each}
-      </ul>
+      {#each libraryGroups as group (group.name)}
+        <section class="library__group" aria-label={group.name}>
+          <h3 class="library__project">{group.name} <span class="project__meta">{group.videos.length} vidéo{group.videos.length > 1 ? 's' : ''}</span></h3>
+          <ul class="cards">
+            {#each group.videos as video (video.number)}
+              {@render vcard(video, false, false, video.archivedAt)}
+            {/each}
+          </ul>
+        </section>
+      {/each}
     </section>
   {/if}
 </div>
@@ -119,8 +129,18 @@
     border-top: 1px solid var(--line);
   }
 
-  .archived {
-    font-weight: 500;
+  .library__group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .library__project {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 16px;
+    font-weight: 600;
   }
 
   .space {

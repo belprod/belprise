@@ -72,7 +72,7 @@ final class RevisionDigest
             if ($dryRun) {
                 continue;
             }
-            $body .= "\n\nVous recevez cet e-mail parce que vous l’avez choisi dans « Mon compte → E-mails ».";
+            $body .= "\n\nVous recevez cet e-mail parce que vous l’avez choisi dans « Réglages › Mon compte › E-mails ».";
             // Kept for the next run when the e-mail could not go.
             if ($this->notices->send([(string) $user['email']], 'Belprise : ' . $subject, $body) > 0) {
                 $notices->told($id, (int) end($activities)['id'], self::utc($now));

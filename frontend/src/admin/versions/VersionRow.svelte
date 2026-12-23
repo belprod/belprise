@@ -3,7 +3,9 @@
   import { UserError, userMessage } from '../../lib/errors';
   import { formatBytes, formatDate, formatSeconds } from '../../lib/format';
   import { formatRate, frameToSeconds } from '../../lib/timecode';
+  import ActionsMenu, { type MenuAction } from '../components/ActionsMenu.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
+  import Icon from '../components/Icon.svelte';
   import { generateImages } from '../media/images';
   import { uploadImages, versionFileUrl } from '../media/versions';
   import { TIMECODE_SOURCE, VERSION_STATUS } from '../status';
@@ -12,7 +14,7 @@
   import { serverEncoding, uploads } from '../uploads.svelte';
   import MetadataDialog from './MetadataDialog.svelte';
   import PosterDialog from './PosterDialog.svelte';
-  import { current } from '../current.svelte';
+  import { canDelete, current, readOnly } from '../current.svelte';
   import { isDemo } from '../session';
 
   let {
@@ -106,6 +108,22 @@
     }
   }
 
+  // Rare actions go in the "⋯" menu (3.3).
+  const more = $derived.by((): MenuAction[] => {
+    const items: MenuAction[] = [{ label: 'Métadonnées…', onSelect: () => (editMeta = true) }];
+    // Drawn from the master in this browser: not for ProRes / MXF, whose images come from the server or the joined file.
+    if (version.playable && !demo) {
+      items.push({
+        label: version.spriteUrl ? 'Régénérer les miniatures' : 'Générer les miniatures',
+        hint: 'Refait l’image de couverture et la planche de miniatures de la barre de lecture à partir du master.',
+        disabled: imagesProgress !== null,
+        onSelect: regenerateImages,
+      });
+    }
+    if (canDelete()) items.push({ label: `Supprimer la V${version.number}…`, danger: true, onSelect: () => (confirmDelete = true) });
+    return items;
+  });
+
   async function remove(): Promise<void> {
     await api('DELETE', `/api/admin/versions/${version.id}`);
     onDeleted();
@@ -172,36 +190,33 @@
     {/if}
     {#if error}<p class="form-error" role="alert">{error}</p>{/if}
 
-    {#if version.videoUrl}
-      <div class="version__actions">
-        <a class="btn btn--small" href="/api/admin/versions/{version.id}/download" download>
-          Télécharger le master<span class="visually-hidden"> de la V{version.number}</span>{version.size ? ` (${formatBytes(version.size)})` : ''}
-        </a>
-      </div>
-    {/if}
-    <div class="version__actions can-edit">
-      <button class="btn btn--small {version.isPublished ? '' : 'btn--primary'}" type="button" disabled={busy} onclick={() => patch({ published: !version.isPublished })}>
-        {version.isPublished ? 'Dépublier' : 'Publier'}
-      </button>
-      <label class="visually-hidden" for="{uid}-status">Statut de la V{version.number}</label>
-      <select
-        class="select version__select"
-        id="{uid}-status"
-        value={version.status}
-        disabled={busy}
-        onchange={(e) => patch({ status: e.currentTarget.value as VersionStatus })}
-      >
-        {#each Object.entries(VERSION_STATUS) as [value, label] (value)}<option {value}>{label}</option>{/each}
-      </select>
-      <button class="btn btn--small" type="button" onclick={() => (editMeta = true)}>Métadonnées…</button>
-      <!-- Drawn from the master in this browser: not for ProRes / MXF, whose images come from the server or the joined file. -->
-      {#if version.playable && !demo}
-        <button class="btn btn--small" type="button" onclick={() => (editPoster = true)}>Couverture…</button>
-        <button class="btn btn--small" type="button" disabled={imagesProgress !== null} onclick={regenerateImages}>
-          {version.spriteUrl ? 'Régénérer les miniatures' : 'Générer les miniatures'}
+    <div class="version__actions">
+      {#if !readOnly()}
+        <label class="visually-hidden" for="{uid}-status">Statut de la V{version.number}</label>
+        <select
+          class="select version__select"
+          id="{uid}-status"
+          value={version.status}
+          disabled={busy}
+          onchange={(e) => patch({ status: e.currentTarget.value as VersionStatus })}
+        >
+          {#each Object.entries(VERSION_STATUS) as [value, label] (value)}<option {value}>{label}</option>{/each}
+        </select>
+        <button class={['btn btn--small', { 'btn--primary': !version.isPublished }]} type="button" disabled={busy} onclick={() => patch({ published: !version.isPublished })}>
+          {version.isPublished ? 'Dépublier' : 'Publier'}
         </button>
       {/if}
-      <button class="btn btn--small can-delete" type="button" onclick={() => (confirmDelete = true)}>Supprimer…</button>
+      {#if version.videoUrl}
+        <a class="btn btn--small" href="/api/admin/versions/{version.id}/download" download title="Télécharger le master{version.size ? ` (${formatBytes(version.size)})` : ''}">
+          <Icon name="download" />Master<span class="visually-hidden"> de la V{version.number}</span>
+        </a>
+      {/if}
+      {#if !readOnly()}
+        {#if version.playable && !demo}
+          <button class="btn btn--small" type="button" onclick={() => (editPoster = true)}><Icon name="image" />Couverture…</button>
+        {/if}
+        <ActionsMenu small label="Plus d’actions sur la V{version.number}" items={more} />
+      {/if}
     </div>
   </div>
 </article>

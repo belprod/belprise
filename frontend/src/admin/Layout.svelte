@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { api, ApiError } from '../lib/api';
   import { formatBytes, formatLongDate } from '../lib/format';
   import { followLink, location } from '../lib/router.svelte';
   import { unread } from './badge.svelte';
@@ -20,7 +21,8 @@
   import TransfersList from './pages/TransfersList.svelte';
   import VideoPage from './pages/VideoPage.svelte';
   import VideosList from './pages/VideosList.svelte';
-  import { ADMIN_BASE, SECTIONS, parseAdminRoute, type AdminRoute } from './sections';
+  import PageHead from './components/PageHead.svelte';
+  import { ADMIN_BASE, SECTIONS, parseAdminRoute, settingsTabs, type AdminRoute } from './sections';
   import { untilReset } from './demo';
   import { can, logout, ROLE_LABELS, type AdminSession } from './session';
 
@@ -30,10 +32,20 @@
     onSession,
   }: { session: AdminSession; onLogout: (session: AdminSession) => void; onSession: (session: AdminSession) => void } = $props();
 
-  const menu = $derived(SECTIONS.filter((item) => !item.adminOnly || can(session, 'team')));
-
   const route = $derived<AdminRoute>(parseAdminRoute(location.path) ?? { section: SECTIONS[0]!, view: 'index' });
   const section = $derived(route.section);
+
+  // Équipe, Organisation, Page de téléchargement and Mon compte share one entry, « Réglages » (3.3).
+  const tabs = $derived(settingsTabs(can(session, 'team')));
+  const menu = $derived([
+    ...SECTIONS.filter((item) => !item.settingsTab && (!item.adminOnly || can(session, 'team'))).map((item) => ({
+      id: item.id as string,
+      path: item.path,
+      label: item.label,
+      active: item.id === section.id,
+    })),
+    { id: 'settings-group', path: tabs[0]!.path, label: 'Réglages', active: section.settingsTab === true },
+  ]);
   const routeKey = $derived(location.path + location.search);
   const pageId = $derived(route.view === 'detail' ? route.id : null);
   let busy = $state(false);
@@ -83,6 +95,23 @@
     if (menuOpen && event.key === 'Escape') {
       event.preventDefault();
       closeMenu(true);
+    }
+  }
+
+  // Encoding of the playback versions, chosen by each user when the operator allows the server (3.3).
+  const showEncoding = $derived(session.encodingAllowed === true && can(session, 'edit') && !session.demo);
+  let encodingBusy = $state(false);
+  let encodingError = $state('');
+  async function chooseEncoding(encoding: 'browser' | 'server'): Promise<void> {
+    if (encodingBusy || session.encoding === encoding) return;
+    encodingBusy = true;
+    encodingError = '';
+    try {
+      onSession(await api<AdminSession>('PATCH', '/api/admin/account/encoding', { encoding }));
+    } catch (e) {
+      encodingError = e instanceof ApiError ? e.message : 'Une erreur est survenue.';
+    } finally {
+      encodingBusy = false;
     }
   }
 
@@ -145,7 +174,7 @@
           <a
             class="nav__link"
             href={item.path}
-            aria-current={item.id === section.id ? (route.view === 'index' ? 'page' : 'true') : undefined}
+            aria-current={item.active ? (route.view === 'index' && item.path === section.path ? 'page' : 'true') : undefined}
             onclick={followLink}
           >
             {item.label}
@@ -159,10 +188,30 @@
     <div class="nav__bottom">
       {#if !session.demo}<UploadCard />{/if}
       <div class="nav__account">
-        <p class="eyebrow">// Connecté</p>
-        <p class="nav__user">{session.user?.name}</p>
-        {#if session.user}<p class="nav__role">{ROLE_LABELS[session.user.role]}</p>{/if}
-        <button class="btn nav__logout" type="button" onclick={signOut} disabled={busy}>Se déconnecter</button>
+        <p class="nav__who">
+          <span class="nav__user">{session.user?.name}</span>
+          {#if session.user}<span class="nav__role">{ROLE_LABELS[session.user.role]}</span>{/if}
+        </p>
+        {#if showEncoding}
+          <div class="encoding" role="radiogroup" aria-label="Encodage des versions de lecture">
+            <span class="encoding__label" aria-hidden="true">Encodage</span>
+            <span class="encoding__switch">
+              {#each [['browser', 'Navigateur', 'Dans ce navigateur : gardez la page ouverte après l’envoi.'], ['server', 'Serveur', 'Sur le serveur, en arrière-plan : vous pouvez fermer la page après l’envoi.']] as [value, label, hint] (value)}
+                <button
+                  class="encoding__option"
+                  type="button"
+                  role="radio"
+                  aria-checked={(session.encoding ?? 'browser') === value}
+                  title={hint}
+                  disabled={encodingBusy}
+                  onclick={() => chooseEncoding(value as 'browser' | 'server')}>{label}</button
+                >
+              {/each}
+            </span>
+          </div>
+          {#if encodingError}<p class="form-error" role="alert">{encodingError}</p>{/if}
+        {/if}
+        <button class="nav__logout" type="button" onclick={signOut} disabled={busy}>Se déconnecter</button>
       </div>
       <p class="nav__signature">
         <span class="wordmark">belprise<span class="wordmark__dot">.</span></span> · propulsé par
@@ -190,7 +239,7 @@
         <strong>Suppression de l’organisation programmée le {formatLongDate(session.lifecycle.deletionAt)}.</strong>
         Toutes les données seront effacées ce jour-là. D’ici là, récupérez vos masters (« Télécharger le master » sur chaque version) ;
         les liens partagés restent actifs, les nouveaux envois sont bloqués.
-        {session.lifecycle.deletionBy === 'operator' ? 'Seul l’exploitant de belprise peut annuler cette demande.' : 'Un administrateur peut l’annuler dans la page Équipe.'}
+        {session.lifecycle.deletionBy === 'operator' ? 'Seul l’exploitant de belprise peut annuler cette demande.' : 'Un administrateur peut l’annuler dans Réglages › Organisation.'}
       </p>
     {:else if session.lifecycle?.purgeAt && session.storage}
       <p class="quota-banner quota-banner--full" role="status">
@@ -224,12 +273,24 @@
         <DashboardPage />
       {:else if section.id === 'revisions'}
         <RevisionsPage />
-      {:else if section.id === 'settings'}
-        <SettingsPage {session} {onSession} />
-      {:else if section.id === 'download-page' && can(session, 'team')}
-        <DownloadPageSettings />
-      {:else if section.id === 'team' && can(session, 'team')}
-        <TeamPage />
+      {:else if section.settingsTab && (!section.adminOnly || can(session, 'team'))}
+        <PageHead eyebrow={session.organization?.name ?? 'Réglages'} title="Réglages" />
+        {#if tabs.length > 1}
+          <nav class="tabs" aria-label="Réglages">
+            {#each tabs as tab (tab.id)}
+              <a class="tabs__tab" href={tab.path} aria-current={tab.id === section.id ? 'page' : undefined} onclick={followLink}>{tab.label}</a>
+            {/each}
+          </nav>
+        {/if}
+        {#if section.id === 'settings'}
+          <SettingsPage {session} {onSession} />
+        {:else if section.id === 'download-page'}
+          <DownloadPageSettings />
+        {:else if section.id === 'team'}
+          <TeamPage part="team" />
+        {:else if section.id === 'organization'}
+          <TeamPage part="organization" />
+        {/if}
       {:else}
         <NotFound />
       {/if}
@@ -239,6 +300,36 @@
 </div>
 
 <style>
+  .tabs {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    margin-top: -8px;
+    border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+
+  .tabs__tab {
+    flex: none;
+    padding: 10px 14px;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    color: var(--text-muted);
+    font-size: 14px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .tabs__tab:hover {
+    color: var(--text);
+  }
+
+  .tabs__tab[aria-current='page'] {
+    border-bottom-color: var(--accent);
+    color: var(--text);
+    font-weight: 600;
+  }
+
   .admin {
     display: flex;
     min-height: 100vh;
@@ -341,11 +432,53 @@
   .nav__account {
     display: flex;
     flex-direction: column;
+    gap: 10px;
+    padding: 14px 12px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .nav__who {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .encoding {
+    display: flex;
+    flex-direction: column;
     gap: 6px;
-    padding: 14px;
+  }
+
+  .encoding__label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .encoding__switch {
+    display: flex;
+    padding: 3px;
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-pill);
     background: var(--surface-2);
+  }
+
+  .encoding__option {
+    flex: 1;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .encoding__option[aria-checked='true'] {
+    background: var(--surface-3);
+    color: var(--text);
+    font-weight: 600;
   }
 
   .nav__user {
@@ -379,8 +512,20 @@
   }
 
   .nav__logout {
-    margin-top: 6px;
+    align-self: flex-start;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
     font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .nav__logout:hover {
+    color: var(--text);
   }
 
   .quota-banner {
@@ -514,8 +659,12 @@
       gap: 4px 12px;
     }
 
-    .nav__account .eyebrow {
-      display: none;
+    .nav__who {
+      flex: 1 1 auto;
+    }
+
+    .encoding {
+      flex: 1 1 100%;
     }
 
     .nav__user {

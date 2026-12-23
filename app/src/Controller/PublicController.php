@@ -35,9 +35,10 @@ final class PublicController
     public function space(Request $request, string $key, string $nonce): Response
     {
         if (!Keys::isValid($key)) {
+            $this->services->keyMissed();
             throw HttpException::notFound();
         }
-        $link = $this->services->links()->findByKey($key);
+        $link = $this->services->linkByKey($key);
         if ($link !== null && $link['type'] === 'collection') {
             return $this->collection($request, $link, $key, $nonce);
         }
@@ -255,8 +256,12 @@ final class PublicController
 
     public function video(Request $request, string $ref, string $nonce): Response
     {
-        $parsed = Keys::parseVideoRef($ref) ?? throw HttpException::notFound();
-        $link = $this->services->links()->findByKey($parsed['key']);
+        $parsed = Keys::parseVideoRef($ref);
+        if ($parsed === null) {
+            $this->services->keyMissed();
+            throw HttpException::notFound();
+        }
+        $link = $this->services->linkByKey($parsed['key']);
         if ($link === null || !in_array($link['type'], ['client', 'view'], true)) {
             throw HttpException::notFound();
         }

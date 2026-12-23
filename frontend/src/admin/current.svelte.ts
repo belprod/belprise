@@ -7,3 +7,8 @@ export const current = $state<{ session: AdminSession | null }>({ session: null 
 export function readOnly(): boolean {
   return current.session !== null && !can(current.session, 'edit');
 }
+
+/** Deleting a client, a project or a video: administrators only (§2.2). */
+export function canDelete(): boolean {
+  return current.session !== null && can(current.session, 'delete');
+}

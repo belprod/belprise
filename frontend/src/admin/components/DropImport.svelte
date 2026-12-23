@@ -97,8 +97,9 @@
   }}
   ondrop={onDrop}
 >
-  <p class="drop__title" id="{uid}-title">Importer des masters</p>
-  <p class="drop__text">Glissez un ou plusieurs fichiers ici : chacun devient une vidéo, envoyée à la suite des autres.</p>
+  <div class="drop__row">
+  <p class="visually-hidden" id="{uid}-title">Importer des masters</p>
+  <p class="drop__text">Glissez des masters ici : chacun devient une vidéo, envoyée à la suite des autres.</p>
   <div class="drop__actions">
     {#if projectId === null}
       <label class="visually-hidden" for="{uid}-project">Projet des nouvelles vidéos</label>
@@ -110,9 +111,11 @@
       />
     {/if}
     <label class={["btn btn--small file-button", { 'file-button--off': target === null }]}>
-      Choisir des fichiers
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10.5V2.5M5 5.5l3-3 3 3M2.5 11v2.5h11V11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      Importer des masters
       <input class="visually-hidden" type="file" multiple accept={MASTER_ACCEPT} disabled={target === null} onchange={onPick} />
     </label>
+  </div>
   </div>
   {#if projectId === null && target === null && !notice}
     <p class="drop__hint">Choisissez d’abord le projet.</p>
@@ -143,21 +146,26 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-bottom: 20px;
-    padding: 16px 18px;
+    padding: 8px 8px 8px 18px;
     border: 1px dashed var(--border-strong);
     border-radius: var(--radius-lg);
-    background: var(--surface-1);
+  }
+
+  .drop__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+  }
+
+  .drop__row .drop__text {
+    flex: 1 1 260px;
   }
 
   .drop--over {
     border-style: solid;
     border-color: var(--accent);
     box-shadow: 0 0 0 1px var(--accent);
-  }
-
-  .drop__title {
-    font-weight: 600;
   }
 
   .drop__text,

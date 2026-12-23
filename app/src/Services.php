@@ -37,6 +37,7 @@ use Belprise\Repository\Versions;
 use Belprise\Repository\Videos;
 use Belprise\Security\AdminAuth;
 use Belprise\Security\Csrf;
+use Belprise\Security\KeyBrake;
 use Belprise\Security\LinkAccess;
 use Belprise\Security\MediaSigner;
 use Belprise\Security\RateLimiter;
@@ -58,6 +59,9 @@ final class Services
 
     /** @var array<string, mixed>|null signed-in user (admin API), whose organization limits every query */
     private ?array $user = null;
+
+    /** Fingerprint of the client network for the brake on wrong keys (3.3) */
+    private ?string $keyClient = null;
 
     public function __construct(
         public readonly Config $config,
@@ -91,6 +95,7 @@ final class Services
     public function beginRequest(): void
     {
         $this->user = null;
+        $this->keyClient = null;
         $this->instances = array_filter($this->instances, static fn (string $id) => $id === Mailer::class, ARRAY_FILTER_USE_KEY);
     }
 
@@ -219,15 +224,68 @@ final class Services
         ));
     }
 
+    public function keyBrake(): KeyBrake
+    {
+        return $this->once(KeyBrake::class, fn () => new KeyBrake($this->db()));
+    }
+
+    /** The network of this request, as a salted fingerprint, for the brake on wrong keys. */
+    public function setKeyClient(string $ip): void
+    {
+        $this->keyClient = $this->clientKey($ip . '|keys');
+    }
+
+    public function keyClient(): ?string
+    {
+        return $this->keyClient;
+    }
+
+    /**
+     * The link behind a key; an unknown key counts against the network of the
+     * request (brake on wrong keys, §6, 3.3).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function linkByKey(string $key): ?array
+    {
+        $link = $this->links()->findByKey($key);
+        if ($link === null) {
+            $this->keyMissed();
+        }
+
+        return $link;
+    }
+
+    /** A link address with no valid key (unknown or malformed). */
+    public function keyMissed(): void
+    {
+        if ($this->keyClient !== null) {
+            $this->keyBrake()->miss($this->keyClient);
+        }
+    }
+
     public function encodeJobs(): EncodeJobs
     {
         return $this->once(EncodeJobs::class, fn () => new EncodeJobs($this->db()));
     }
 
-    /** Where the playback versions are encoded: "browser" or "server" (§5.7 bis). */
-    public function encodingMode(): string
+    /** The operator allows the encoding on the server (§5.7 bis, 3.3). */
+    public function encodingAllowed(): bool
     {
-        return ServerEncoder::mode($this->settings());
+        return ServerEncoder::mode($this->settings()) === 'server';
+    }
+
+    /**
+     * Where the signed-in user's playback versions are encoded: "server" only
+     * when the operator allows it and the user chose it, else "browser" (3.3).
+     *
+     * @param array<string, mixed>|null $user default: the signed-in user
+     */
+    public function encodingMode(?array $user = null): string
+    {
+        $user ??= $this->user;
+
+        return $this->encodingAllowed() && ($user['encoding'] ?? 'browser') === 'server' ? 'server' : 'browser';
     }
 
     public function recoveryCodes(): RecoveryCodes

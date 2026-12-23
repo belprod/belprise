@@ -1,15 +1,23 @@
 <script lang="ts">
-  import { current, readOnly } from '../current.svelte';
+  import { canDelete, current, readOnly } from '../current.svelte';
   import { isDemo } from '../session';
   import { api, ApiError, upload } from '../../lib/api';
   import { AA_TEXT, contrastRatio, formatRatio } from '../../lib/contrast';
-  import { formatDate } from '../../lib/format';
+  import { formatDate, plural } from '../../lib/format';
   import { followLink, navigate } from '../../lib/router.svelte';
+  import ActionsMenu from '../components/ActionsMenu.svelte';
+  import ClientLogo from '../components/ClientLogo.svelte';
   import ColorField from '../components/ColorField.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import LinkPanel from '../components/LinkPanel.svelte';
+  import Drawer from '../components/Drawer.svelte';
+  import DropImport from '../components/DropImport.svelte';
+  import Icon from '../components/Icon.svelte';
   import PageHead from '../components/PageHead.svelte';
-  import type { Client, Project } from '../types';
+  import VideoCollection from '../components/VideoCollection.svelte';
+  import ViewToggle from '../components/ViewToggle.svelte';
+  import { readViewMode } from '../lists/viewMode';
+  import type { Client, Project, Video } from '../types';
 
   /** null: creation page */
   let { id }: { id: number | null } = $props();
@@ -33,6 +41,17 @@
   let logoBusy = $state(false);
   let logoError = $state('');
   let confirmDelete = $state(false);
+  let customizing = $state(false);
+  let videos = $state<Video[]>([]);
+  let mode = $state(readViewMode('client'));
+
+  const todo = $derived(videos.reduce((n, v) => n + (v.todoCount ?? 0), 0));
+  /** The client's videos grouped by project (3.3), archived projects last. */
+  const groups = $derived(
+    [...projects]
+      .sort((a, b) => Number(a.archived) - Number(b.archived))
+      .map((project) => ({ project, videos: videos.filter((v) => v.projectId === project.id) })),
+  );
 
   const ratio = $derived(contrastRatio(textColor, bgColor));
 
@@ -42,10 +61,12 @@
     Promise.all([
       api<Client>('GET', `/api/admin/clients/${clientId}`),
       api<Project[]>('GET', `/api/admin/projects?client=${clientId}&archived=1`),
+      api<Video[]>('GET', `/api/admin/videos?client=${clientId}&archived=1`),
     ])
-      .then(([loaded, list]) => {
+      .then(([loaded, list, all]) => {
         fill(loaded);
         projects = list;
+        videos = all;
       })
       .catch((e) => (loadError = e instanceof ApiError && e.status === 404 ? 'Ce client n’existe pas.' : 'Chargement impossible.'));
   });
@@ -109,6 +130,20 @@
     }
   }
 
+  function reload(): void {
+    if (client === null) return;
+    const clientId = client.id;
+    Promise.all([
+      api<Project[]>('GET', `/api/admin/projects?client=${clientId}&archived=1`),
+      api<Video[]>('GET', `/api/admin/videos?client=${clientId}&archived=1`),
+    ])
+      .then(([list, all]) => {
+        projects = list;
+        videos = all;
+      })
+      .catch(() => {});
+  }
+
   async function setArchived(archived: boolean): Promise<void> {
     if (client === null) return;
     fill(await api<Client>('PATCH', `/api/admin/clients/${client.id}`, { archived }));
@@ -121,22 +156,9 @@
   }
 </script>
 
-{#if loadError}
-  <PageHead eyebrow="Client" title="Introuvable" back={{ href: '/admin/clients', label: 'Clients' }} />
-  <p class="form-error" role="alert">{loadError}</p>
-{:else if id !== null && client === null}
-  <p class="loading">Chargement…</p>
-{:else}
-  <PageHead
-    eyebrow={client ? `Client${client.archived ? ' · archivé' : ''}` : 'Clients'}
-    title={client ? client.name : 'Nouveau client'}
-    back={{ href: '/admin/clients', label: 'Clients' }}
-  />
-
-  <div class="panels">
-    <form class="panel" onsubmit={save} novalidate>
-      <fieldset class="fieldset-contents" disabled={readOnly()}>
-      <h2 class="panel__title">{client ? 'Fiche' : 'Informations'}</h2>
+{#snippet settings()}
+  <form class="settings" onsubmit={save} novalidate>
+    <fieldset class="fieldset-contents" disabled={readOnly()}>
       <div class="form-grid">
         <div class="field">
           <label class="field__label" for="client-name">Nom</label>
@@ -157,7 +179,7 @@
           <span class="preview__title">Film manifeste</span>
           <span class="preview__button" style:background={accentColor}>Valider cette version</span>
         </div>
-        <p class={["contrast", { 'contrast--low': ratio < AA_TEXT }]}>
+        <p class={['contrast', { 'contrast--low': ratio < AA_TEXT }]}>
           {#if ratio < AA_TEXT}
             Contraste insuffisant entre le texte et le fond : {formatRatio(ratio)}, le minimum WCAG AA est 4,5:1.
           {:else}
@@ -173,112 +195,129 @@
         <button class="btn btn--primary" type="submit" disabled={saving}>{client ? 'Enregistrer' : 'Créer le client'}</button>
         {#if saved}<span class="saved" role="status">Enregistré</span>{/if}
       </div>
-      </fieldset>
-    </form>
+    </fieldset>
+  </form>
+{/snippet}
 
-    {#if client}
-      <div class="stack">
-        <section class="panel" aria-labelledby="logo-title">
-          <h2 class="panel__title" id="logo-title">Logo</h2>
-          <div class="logo-box" style:background={client.bgColor}>
-            {#if client.logoUrl}
-              <img src={client.logoUrl} alt="Logo de {client.name}" />
-            {:else}
-              <span style:color={client.textColor}>Aucun logo</span>
-            {/if}
-          </div>
+{#if loadError}
+  <PageHead eyebrow="Client" title="Introuvable" back={{ href: '/admin/clients', label: 'Clients' }} />
+  <p class="form-error" role="alert">{loadError}</p>
+{:else if id !== null && client === null}
+  <p class="loading">Chargement…</p>
+{:else if client === null}
+  <PageHead eyebrow="Clients" title="Nouveau client" back={{ href: '/admin/clients', label: 'Clients' }} />
+  <div class="panel narrow">{@render settings()}</div>
+{:else}
+  <div class="client-head">
+    <ClientLogo url={client.logoUrl} name={client.name} size="lg" />
+    <div class="client-head__main">
+      <PageHead
+        eyebrow={`${plural(projects.length, 'projet')} · ${plural(videos.length, 'vidéo')}${todo ? ` · ${plural(todo, 'révision')} à faire` : ''}${client.archived ? ' · archivé' : ''}`}
+        title={client.name}
+        crumbs={[{ href: '/admin/clients', label: 'Clients' }]}
+      >
+        {#snippet actions()}
+          {#if !readOnly()}
+            <button class="btn" type="button" onclick={() => (customizing = true)}><Icon name="brush" />Personnaliser</button>
+            <a class="btn" href="/admin/projects/new?client={client!.id}" onclick={followLink}><Icon name="plus" />Nouveau projet</a>
+            <ActionsMenu
+              label="Plus d’actions sur le client"
+              items={[
+                { label: client!.archived ? 'Désarchiver le client' : 'Archiver le client', onSelect: () => setArchived(!client!.archived) },
+                ...(canDelete() ? [{ label: 'Supprimer le client…', danger: true, onSelect: () => (confirmDelete = true) }] : []),
+              ]}
+            />
+          {:else}
+            <button class="btn" type="button" onclick={() => (customizing = true)}><Icon name="brush" />Personnalisation</button>
+          {/if}
+        {/snippet}
+      </PageHead>
+    </div>
+  </div>
+
+  {#if client.link}
+    <LinkPanel
+      bind:link={client.link}
+      title="Espace client"
+      description="Tous les projets et vidéos du client, avec les droits du lien Client."
+    />
+  {/if}
+
+  <section class="projects" aria-labelledby="projects-title">
+    <div class="projects__head">
+      <h2 class="section-title" id="projects-title">Projets</h2>
+      {#if projects.length > 0}<ViewToggle bind:mode list="client" />{/if}
+    </div>
+    {#if projects.length === 0}
+      <p class="muted">Aucun projet pour l’instant.</p>
+    {/if}
+    {#each groups as group (group.project.id)}
+      <section class="project" aria-labelledby="project-{group.project.id}">
+        <div class="project__head">
+          <Icon name="folder" />
+          <h3 class="project__name" id="project-{group.project.id}">
+            <a href="/admin/projects/{group.project.id}" onclick={followLink}>{group.project.name}</a>
+          </h3>
+          <span class="muted">{plural(group.videos.length, 'vidéo')} · créé le {formatDate(group.project.createdAt)}</span>
+          {#if group.project.archived}<span class="pill pill--off">Archivé</span>{/if}
+        </div>
+        {#if !group.project.archived}
+          <DropImport projectId={group.project.id} onCreated={reload} />
+        {/if}
+        <VideoCollection videos={group.videos} {mode} context={false} empty="Aucune vidéo dans ce projet." onChanged={reload} />
+      </section>
+    {/each}
+  </section>
+
+  <Drawer bind:open={customizing} title="Personnaliser l’espace client">
+    <section class="logo-section" aria-labelledby="logo-title">
+      <h3 class="drawer-subtitle" id="logo-title">Logo</h3>
+      <div class="logo-row">
+        <ClientLogo url={client.logoUrl} name={client.name} size="lg" />
+        <div class="logo-row__body">
           <p class="panel__text">SVG, PNG ou WebP, 2 Mo au plus. Il remplace la marque belprise sur les pages du client.</p>
           {#if logoError}<p class="form-error" role="alert">{logoError}</p>{/if}
           <div class="form-actions can-edit">
             {#if isDemo(current.session)}
               <span class="muted">Dans la démo, l’envoi de logo est désactivé.</span>
             {:else}
-            <label class={["btn btn--small file-button", { 'file-button--busy': logoBusy }]}>
-              {client.logoUrl ? 'Remplacer' : 'Choisir un fichier'}
-              <input
-                class="visually-hidden"
-                type="file"
-                accept=".svg,.png,.webp,image/svg+xml,image/png,image/webp"
-                disabled={logoBusy}
-                onchange={uploadLogo}
-              />
-            </label>
+              <label class={['btn btn--small file-button', { 'file-button--busy': logoBusy }]}>
+                {client.logoUrl ? 'Remplacer' : 'Choisir un fichier'}
+                <input
+                  class="visually-hidden"
+                  type="file"
+                  accept=".svg,.png,.webp,image/svg+xml,image/png,image/webp"
+                  disabled={logoBusy}
+                  onchange={uploadLogo}
+                />
+              </label>
             {/if}
             {#if client.logoUrl}
               <button class="btn btn--small" type="button" disabled={logoBusy} onclick={removeLogo}>Retirer</button>
             {/if}
           </div>
-        </section>
-
-        {#if client.link}
-          <LinkPanel
-            bind:link={client.link}
-            title="Espace client"
-            description="Tous les projets et vidéos du client, avec les droits du lien Client."
-          />
-        {/if}
-      </div>
-    {/if}
-  </div>
-
-  {#if client}
-    <section class="panel" aria-labelledby="projects-title">
-      <div class="panel__head">
-        <h2 class="panel__title" id="projects-title">Projets</h2>
-        <a class="btn btn--small btn--icon-plus can-edit" href="/admin/projects/new?client={client.id}" onclick={followLink}>Nouveau projet</a>
-      </div>
-      {#if projects.length === 0}
-        <p class="panel__text">Aucun projet pour l’instant.</p>
-      {:else}
-        <ul class="project-list">
-          {#each projects as project (project.id)}
-            <li>
-              <a class="table__main" href="/admin/projects/{project.id}" onclick={followLink}>{project.name}</a>
-              <span class="muted">· {project.videoCount} vidéo{project.videoCount > 1 ? 's' : ''} · {formatDate(project.createdAt)}</span>
-              {#if project.archived}<span class="pill pill--off">Archivé</span>{/if}
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </section>
-
-    <section class="panel panel--danger" aria-labelledby="danger-title">
-      <h2 class="panel__title" id="danger-title">Archivage et suppression</h2>
-      <p class="panel__text">
-        Un client archivé disparaît des listes ; ses liens continuent de fonctionner. La suppression efface ses projets, ses vidéos,
-        leurs fichiers et tous ses liens, définitivement.
-      </p>
-      <div class="form-actions">
-        <button class="btn btn--small can-edit" type="button" onclick={() => setArchived(!client!.archived)}>
-          {client.archived ? 'Désarchiver' : 'Archiver'}
-        </button>
-        <button class="btn btn--small can-delete" type="button" onclick={() => (confirmDelete = true)}>Supprimer le client…</button>
+        </div>
       </div>
     </section>
+    {@render settings()}
+  </Drawer>
 
-    <ConfirmDialog
-      bind:open={confirmDelete}
-      title="Supprimer {client.name} ?"
-      confirmLabel="Supprimer définitivement"
-      danger
-      requireText={client.name}
-      onConfirm={remove}
-    >
-      <p>
-        {projects.length} projet(s), toutes leurs vidéos, leurs fichiers et leurs révisions seront supprimés.
-        Les liens envoyés au client cesseront de fonctionner. Cette action est irréversible.
-      </p>
-    </ConfirmDialog>
-  {/if}
+  <ConfirmDialog
+    bind:open={confirmDelete}
+    title="Supprimer {client.name} ?"
+    confirmLabel="Supprimer définitivement"
+    danger
+    requireText={client.name}
+    onConfirm={remove}
+  >
+    <p>
+      {projects.length} projet(s), toutes leurs vidéos, leurs fichiers et leurs révisions seront supprimés.
+      Les liens envoyés au client cesseront de fonctionner. Cette action est irréversible.
+    </p>
+  </ConfirmDialog>
 {/if}
 
 <style>
-  .stack {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-width: 0;
-  }
 
   .colors {
     display: grid;
@@ -329,22 +368,7 @@
     color: color-mix(in srgb, var(--status-changes) var(--status-ink, 100%), var(--text));
   }
 
-  .logo-box {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 120px;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    font-size: 13px;
-  }
 
-  .logo-box img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-  }
 
   .file-button {
     cursor: pointer;
@@ -358,20 +382,91 @@
     opacity: 0.55;
   }
 
-  .project-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 13.5px;
+
+
+  .narrow {
+    max-width: 640px;
   }
 
-  .project-list li {
+  .client-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .client-head__main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .projects {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .projects__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .project {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .project__head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 8px 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .project__name {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .project__name a {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .project__name a:hover {
+    text-decoration: underline;
+  }
+
+  .drawer-subtitle {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .logo-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .logo-row__body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  @media (max-width: 640px) {
+    .client-head {
+      flex-direction: column;
+      gap: 12px;
+    }
   }
 </style>

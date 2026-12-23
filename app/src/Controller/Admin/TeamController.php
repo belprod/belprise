@@ -278,7 +278,7 @@ final class TeamController
     {
         $user = $this->member($id);
         if ((int) $user['id'] === (int) ($this->services->user()['id'] ?? 0)) {
-            throw new HttpException(422, 'Pour votre propre compte, passez par « Mon compte ».');
+            throw new HttpException(422, 'Pour votre propre compte, passez par « Réglages › Mon compte ».');
         }
         $kind = (new Input($request->json()))->string('kind', 'Réinitialisation', 10);
         $me = (string) ($this->services->user()['name'] ?? '');

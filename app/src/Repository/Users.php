@@ -11,7 +11,7 @@ final class Users
 {
     public const ROLES = ['admin', 'editor', 'viewer'];
 
-    private const EDITABLE = ['email', 'name', 'password_hash', 'role', 'totp_secret', 'totp_last_step', 'session_epoch', 'last_login_at'];
+    private const EDITABLE = ['email', 'name', 'password_hash', 'role', 'totp_secret', 'totp_last_step', 'session_epoch', 'last_login_at', 'encoding'];
 
     public function __construct(private readonly PDO $db)
     {

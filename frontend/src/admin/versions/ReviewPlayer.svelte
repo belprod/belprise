@@ -1,4 +1,7 @@
 <script lang="ts">
+  import ActionsMenu from '../components/ActionsMenu.svelte';
+  const PREMIERE_HINT =
+    'Dans Premiere Pro : Fichier → Importer, puis cocher Marqueurs → « Copier-coller inclut les marqueurs de séquence », copier le plan noir « belprise — révisions » et le coller au début de votre séquence ; les marqueurs suivent.';
   import { untrack } from 'svelte';
   import { api as request } from '../../lib/api';
   import { formatDate } from '../../lib/format';
@@ -84,16 +87,18 @@
       <span class="status status--{selected.status}">{VERSION_STATUS[selected.status]}</span>
       <span>V{selected.number}{selected.isPublished ? '' : ' · non publiée'}</span>
       <span class="mono">{selected.width}×{selected.height} · {formatRate(rate)} · TC {framesToTimecode(selected.startFrame, rate)}</span>
-      <span class="edl" title="Marqueurs pour DaVinci Resolve">
-        Marqueurs EDL :
-        <a class="btn btn--small" href="/api/admin/versions/{selected.id}/edl" download>tous</a>
-        <a class="btn btn--small" href="/api/admin/versions/{selected.id}/edl?filter=todo" download>à faire</a>
-      </span>
-      <span class="edl" title="Dans Premiere Pro : Fichier → Importer, puis cocher Marqueurs → « Copier-coller inclut les marqueurs de séquence », copier le plan noir « belprise — révisions » et le coller au début de votre séquence ; les marqueurs suivent.">
-        Premiere (XML) :
-        <a class="btn btn--small" href="/api/admin/versions/{selected.id}/premiere" download>tous</a>
-        <a class="btn btn--small" href="/api/admin/versions/{selected.id}/premiere?filter=todo" download>à faire</a>
-      </span>
+      <ActionsMenu
+        label="Exporter les marqueurs"
+        text="Exporter les marqueurs"
+        icon="download"
+        small
+        items={[
+          { label: 'EDL (DaVinci Resolve) · toutes', href: `/api/admin/versions/${selected.id}/edl` },
+          { label: 'EDL (DaVinci Resolve) · à faire', href: `/api/admin/versions/${selected.id}/edl?filter=todo` },
+          { label: 'XML Premiere Pro · toutes', href: `/api/admin/versions/${selected.id}/premiere`, hint: PREMIERE_HINT },
+          { label: 'XML Premiere Pro · à faire', href: `/api/admin/versions/${selected.id}/premiere?filter=todo`, hint: PREMIERE_HINT },
+        ]}
+      />
       {#if selected.hlsUrl && selected.playable}
         <label class="quality">
           Qualité
@@ -177,12 +182,6 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-  }
-
-  .edl {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
   }
 
   .review {

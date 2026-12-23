@@ -2,7 +2,6 @@
   import { untrack } from 'svelte';
   import { api, ApiError } from '../../lib/api';
   import { formatBytes } from '../../lib/format';
-  import PageHead from '../components/PageHead.svelte';
   import RecoveryCodesList from '../components/RecoveryCodesList.svelte';
   import TotpSetup from '../components/TotpSetup.svelte';
   import { ROLE_LABELS, type AdminSession, type RevisionRhythm, type StorageUsage } from '../session';
@@ -145,7 +144,6 @@
   }
 </script>
 
-<PageHead eyebrow="Réglages" title="Mon compte" />
 
 <div class="panels">
   {#if session.demo}

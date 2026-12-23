@@ -64,7 +64,7 @@
     <p class="text" role="status">
       {reset.kind === 'password'
         ? 'Votre nouveau mot de passe est enregistré.'
-        : 'La double authentification est désactivée. Après connexion, réactivez-la avec votre nouveau téléphone dans « Mon compte ».'}
+        : 'La double authentification est désactivée. Après connexion, réactivez-la avec votre nouveau téléphone dans « Réglages › Mon compte ».'}
     </p>
     <a class="btn btn--primary btn--block" href="/admin">Se connecter</a>
   </AuthScreen>
@@ -91,7 +91,7 @@
           <input id="reset-confirmation" class="input" type="password" autocomplete="new-password" aria-invalid={invalidField === 'confirmation'} bind:value={confirmation} />
         </div>
       {:else}
-        <p class="text muted">La double authentification sera désactivée ; vous la réactiverez dans « Mon compte ».</p>
+        <p class="text muted">La double authentification sera désactivée ; vous la réactiverez dans « Réglages › Mon compte ».</p>
       {/if}
       {#if error}<p class="form-error" role="alert">{error}</p>{/if}
       <button class="btn btn--primary btn--block" type="submit" disabled={busy}>

@@ -59,6 +59,11 @@ export interface Video {
   status: VersionStatus | null;
   versionCount: number;
   lastVersion: number | null;
+  /** Thumbnail of the latest published version, else of the latest one (cards) */
+  thumbUrl?: string | null;
+  durationSeconds?: number | null;
+  /** Revisions still to do, every version */
+  todoCount?: number;
   /** Latest version import, else creation */
   lastActivityAt: string;
   createdAt: string;

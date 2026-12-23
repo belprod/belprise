@@ -304,6 +304,14 @@ final class AdminAuth
         $this->current = false;
     }
 
+    /** Where this user's playback versions are encoded (3.3), already checked by the caller. */
+    public function updateEncoding(string $mode): void
+    {
+        $user = $this->requireUser();
+        $this->users->update((int) $user['id'], ['encoding' => $mode]);
+        $this->current = false;
+    }
+
     /**
      * Signed-in user (row of "users"), or null. Refreshes the idle timer,
      * except for background requests (badge polling), so an open tab alone

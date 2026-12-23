@@ -1,11 +1,14 @@
 <script lang="ts">
   import { api, ApiError } from '../../lib/api';
-  import { formatDate } from '../../lib/format';
   import { followLink } from '../../lib/router.svelte';
   import Combobox from '../components/Combobox.svelte';
   import DropImport from '../components/DropImport.svelte';
   import DateFilter from '../components/DateFilter.svelte';
+  import Icon from '../components/Icon.svelte';
   import PageHead from '../components/PageHead.svelte';
+  import VideoCollection from '../components/VideoCollection.svelte';
+  import ViewToggle from '../components/ViewToggle.svelte';
+  import { readViewMode } from '../lists/viewMode';
   import { VERSION_STATUS } from '../status';
   import type { Client, Project, Video } from '../types';
 
@@ -22,6 +25,7 @@
   let from = $state('');
   let to = $state('');
   let showArchived = $state(false);
+  let mode = $state(readViewMode('videos'));
 
   const clientProjects = $derived(clientId ? projects.filter((p) => String(p.clientId) === clientId) : projects);
   const visible = $derived(videos ?? []);
@@ -62,7 +66,7 @@
 
 <PageHead eyebrow="Vidéos" title="Vidéos">
   {#snippet actions()}
-    <a class="btn btn--primary btn--icon-plus can-edit" href="/admin/videos/new" onclick={followLink}>Nouvelle vidéo</a>
+    <a class="btn btn--primary can-edit" href="/admin/videos/new" onclick={followLink}><Icon name="plus" />Nouvelle vidéo</a>
   {/snippet}
 </PageHead>
 
@@ -98,74 +102,18 @@
   </select>
   <DateFilter id="videos-date" bind:from bind:to />
   <label class="check"><input type="checkbox" bind:checked={showArchived} /> Archivées</label>
+  <ViewToggle bind:mode list="videos" />
 </div>
 
 {#if error}
   <p class="form-error" role="alert">{error}</p>
 {:else if videos === null}
   <p class="loading">Chargement…</p>
-{:else if videos.length === 0 && !query && !clientId && !tag && !status && !from && !to && !projectId}
+{:else if videos.length === 0 && !query && !clientId && !tag && !status && !from && !to && !projectId && !showArchived}
   <div class="empty">
     <p class="empty__title">Aucune vidéo</p>
     <p class="empty__text">Chaque vidéo reçoit un numéro unique, à partir de 1001.</p>
   </div>
 {:else}
-  <div class="table-wrap">
-    <table class="table">
-      <thead>
-        <tr><th>N°</th><th>Titre</th><th>Client / projet</th><th>Version</th><th>Tags</th><th>Activité</th></tr>
-      </thead>
-      <tbody>
-        {#each visible as video (video.id)}
-          <tr>
-            <td class="mono">{video.number}</td>
-            <td>
-              <a class="table__main" href="/admin/videos/{video.id}" onclick={followLink}>{video.title}</a>
-              {#if video.archived || video.parentArchived}<span class="pill pill--off">Archivée</span>{/if}
-            </td>
-            <td>
-              {video.clientName}
-              <span class="table__sub">{video.projectName}</span>
-            </td>
-            <td>
-              {#if video.lastVersion}
-                <span class="version-cell">
-                  <span class="mono">V{video.lastVersion}</span>
-                  {#if video.status}<span class="status status--{video.status}">{VERSION_STATUS[video.status]}</span>{:else}<span class="muted">non publiée</span>{/if}
-                </span>
-              {:else}
-                <span class="muted">—</span>
-              {/if}
-            </td>
-            <td>
-              <span class="tags">{#each video.tags as tag (tag)}<span class="tag">{tag}</span>{/each}</span>
-            </td>
-            <td class="muted">{formatDate(video.lastActivityAt)}</td>
-          </tr>
-        {:else}
-          <tr><td colspan="6" class="muted">Aucune vidéo ne correspond à ces critères.</td></tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
+  <VideoCollection videos={visible} {mode} onChanged={() => refresh++} />
 {/if}
-
-<style>
-  .version-cell {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  /* Téléphone : le numéro, le titre et la version. */
-  @media (max-width: 600px) {
-    .table th:nth-child(3),
-    .table td:nth-child(3):not([colspan]),
-    .table th:nth-child(5),
-    .table td:nth-child(5):not([colspan]),
-    .table th:nth-child(6),
-    .table td:nth-child(6):not([colspan]) {
-      display: none;
-    }
-  }
-</style>

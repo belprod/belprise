@@ -58,7 +58,7 @@ final class OrganizationDeletion
             . "D’ici là, vous gardez l’accès pour récupérer vos masters (bouton « Télécharger le master » de chaque version) ; les liens partagés restent actifs ; les nouveaux envois sont bloqués.\n"
             . ($by === 'operator'
                 ? 'Seul l’exploitant de belprise peut annuler cette demande : répondez-lui si elle est une erreur.'
-                : 'Un administrateur peut l’annuler d’ici là, dans la page Équipe.'),
+                : 'Un administrateur peut l’annuler d’ici là, dans Réglages › Organisation.'),
         );
 
         return $at;
@@ -126,7 +126,7 @@ final class OrganizationDeletion
                     . 'Pensez à récupérer vos masters (bouton « Télécharger le master » de chaque version). '
                     . ($organization['deletion_by'] === 'operator'
                         ? 'Seul l’exploitant de belprise peut annuler cette suppression.'
-                        : 'Un administrateur peut encore l’annuler dans la page Équipe.'),
+                        : 'Un administrateur peut encore l’annuler dans Réglages › Organisation.'),
                 );
             }
         }

@@ -1,9 +1,12 @@
 <script lang="ts">
-  import { readOnly } from '../current.svelte';
+  import { canDelete, readOnly } from '../current.svelte';
   import { api, ApiError } from '../../lib/api';
   import { formatBytes } from '../../lib/format';
   import { followLink, navigate, queryId } from '../../lib/router.svelte';
+  import ActionsMenu from '../components/ActionsMenu.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
+  import Drawer from '../components/Drawer.svelte';
+  import Icon from '../components/Icon.svelte';
   import LinkPanel from '../components/LinkPanel.svelte';
   import Combobox from '../components/Combobox.svelte';
   import PageHead from '../components/PageHead.svelte';
@@ -30,6 +33,7 @@
   let invalidField = $state('');
   let confirmDelete = $state(false);
   let confirmArchive = $state(false);
+  let editing = $state(false);
   // Bumped after archiving: the versions and the review reload.
   let versionsKey = $state(0);
   let archivePlan = $state<{ possible: boolean; keep: { number: number; status: string } | null; delete: number[]; revisions: number; freedBytes: number } | null>(null);
@@ -77,8 +81,9 @@
         });
         navigate(`/admin/videos/${created.id}`, { replace: true });
       } else {
-        fill(await api<Video>('PATCH', `/api/admin/videos/${video.id}`, { title, tags, downloadAllowed }));
+        fill(await api<Video>('PATCH', `/api/admin/videos/${video.id}`, { title, tags }));
         saved = true;
+        editing = false;
       }
     } catch (e) {
       formError = e instanceof ApiError ? e.message : 'Une erreur est survenue.';
@@ -96,6 +101,17 @@
       fill(await api<Video>('PATCH', `/api/admin/videos/${video.id}`, { reviewsClosed }));
     } finally {
       closing = false;
+    }
+  }
+
+  let downloadBusy = $state(false);
+  async function setDownload(allowed: boolean): Promise<void> {
+    if (video === null) return;
+    downloadBusy = true;
+    try {
+      fill(await api<Video>('PATCH', `/api/admin/videos/${video.id}`, { downloadAllowed: allowed }));
+    } finally {
+      downloadBusy = false;
     }
   }
 
@@ -124,45 +140,9 @@
   }
 </script>
 
-{#if loadError}
-  <PageHead eyebrow="Vidéo" title="Introuvable" back={{ href: '/admin/videos', label: 'Vidéos' }} />
-  <p class="form-error" role="alert">{loadError}</p>
-{:else if id !== null && video === null}
-  <p class="loading">Chargement…</p>
-{:else}
-  <PageHead
-    eyebrow={video ? `N° ${video.number} · ${video.clientName}${video.archived ? ' · archivée' : ''}` : 'Vidéos'}
-    title={video ? video.title : 'Nouvelle vidéo'}
-    back={video ? { href: `/admin/projects/${video.projectId}`, label: video.projectName } : { href: '/admin/videos', label: 'Vidéos' }}
-  >
-    {#snippet actions()}
-      {#if video && !video.archived && !readOnly()}
-        <button
-          class={['btn', { 'btn--on': video.reviewsClosed }]}
-          type="button"
-          aria-pressed={video.reviewsClosed}
-          disabled={closing}
-          title={video.reviewsClosed ? 'Le client peut de nouveau écrire des révisions et valider.' : 'Le client ne voit plus que la vidéo : ni outils de révision, ni anciennes révisions, ni validation.'}
-          onclick={() => setReviewsClosed(!video!.reviewsClosed)}
-        >
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="6" width="9" height="6.5" rx="1.5" /><path d={video.reviewsClosed ? 'M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6' : 'M4.5 6V4.5a2.5 2.5 0 0 1 4.9-.7'} /></svg>
-          {video.reviewsClosed ? 'Rouvrir les révisions' : 'Clore les révisions'}
-        </button>
-      {/if}
-    {/snippet}
-  </PageHead>
-  {#if video?.reviewsClosed}
-    <p class="notice">Révisions closes : le client ne voit plus que la vidéo (et le téléchargement s’il est autorisé). L’équipe garde tout ici.</p>
-  {/if}
-
-  {#if video}
-    {#key versionsKey}<ReviewPlayer {video} />{/key}
-  {/if}
-
-  <div class="panels">
-    <form class="panel" onsubmit={save} novalidate>
-      <fieldset class="fieldset-contents" disabled={readOnly()}>
-      <h2 class="panel__title">{video ? 'Fiche' : 'Informations'}</h2>
+{#snippet fiche()}
+  <form class="fiche" onsubmit={save} novalidate>
+    <fieldset class="fieldset-contents" disabled={readOnly()}>
       <div class="form-grid">
         {#if video === null}
           <div class="field">
@@ -190,89 +170,163 @@
           <TagInput id="video-tags" bind:tags {suggestions} />
           <p class="field__hint">Entrée ou virgule pour ajouter un tag.</p>
         </div>
-        <label class="check"><input type="checkbox" bind:checked={downloadAllowed} /> Téléchargement du master autorisé</label>
+        {#if video === null}
+          <label class="check"><input type="checkbox" bind:checked={downloadAllowed} /> Téléchargement du master autorisé</label>
+        {/if}
       </div>
       {#if formError}<p class="form-error" role="alert">{formError}</p>{/if}
       <div class="form-actions can-edit">
         <button class="btn btn--primary" type="submit" disabled={saving}>{video ? 'Enregistrer' : 'Créer la vidéo'}</button>
-        {#if saved}<span class="saved" role="status">Enregistré</span>{/if}
       </div>
-      </fieldset>
-    </form>
+    </fieldset>
+  </form>
+{/snippet}
 
-    {#if video?.links}
-      <div class="stack">
-        <LinkPanel
-          bind:link={video.links.client}
-          title="Lien Client"
-          description="Versions, révisions, validation et téléchargement du master."
-        />
-        <LinkPanel
-          bind:link={video.links.view}
-          title="Lien Visualisation"
-          description="La dernière version validée, ou à défaut la dernière publiée. Rien d’autre."
-        />
-      </div>
-    {/if}
-  </div>
-
-  {#if video}
-    {#key versionsKey}<VersionsPanel {video} />{/key}
-
-    <section class="panel panel--danger" aria-labelledby="danger-title">
-      <h2 class="panel__title" id="danger-title">Archivage et suppression</h2>
-      <p class="panel__text">
-        Archiver garde une seule version, la dernière validée (ou à défaut la dernière publiée), et supprime les autres versions
-        et toutes les révisions. La vidéo passe dans la bibliothèque du client. La suppression efface tout, liens compris.
-      </p>
-      <div class="form-actions">
-        {#if video.archived}
-          <button class="btn btn--small can-edit" type="button" onclick={() => setArchived(false)}>Désarchiver</button>
-        {:else}
-          <button class="btn btn--small can-edit" type="button" onclick={askArchive}>Archiver…</button>
+{#if loadError}
+  <PageHead eyebrow="Vidéo" title="Introuvable" back={{ href: '/admin/videos', label: 'Vidéos' }} />
+  <p class="form-error" role="alert">{loadError}</p>
+{:else if id !== null && video === null}
+  <p class="loading">Chargement…</p>
+{:else if video === null}
+  <PageHead eyebrow="Vidéos" title="Nouvelle vidéo" back={{ href: '/admin/videos', label: 'Vidéos' }} />
+  <div class="panel narrow">{@render fiche()}</div>
+{:else}
+  <PageHead
+    eyebrow={`N° ${video.number}${video.lastVersion ? ` · V${video.lastVersion}` : ''}${video.archived ? ' · archivée' : ''}`}
+    title={video.title}
+    crumbs={[
+      { href: '/admin/clients', label: 'Clients' },
+      { href: `/admin/clients/${video.clientId}`, label: video.clientName },
+      { href: `/admin/projects/${video.projectId}`, label: video.projectName },
+    ]}
+  >
+    {#snippet actions()}
+      {#if !readOnly()}
+        {#if !video!.archived}
+          <button
+            class={['btn', { 'btn--on': video!.reviewsClosed }]}
+            type="button"
+            aria-pressed={video!.reviewsClosed}
+            disabled={closing}
+            title={video!.reviewsClosed ? 'Le client peut de nouveau écrire des révisions et valider.' : 'Le client ne voit plus que la vidéo : ni outils de révision, ni anciennes révisions, ni validation.'}
+            onclick={() => setReviewsClosed(!video!.reviewsClosed)}
+          >
+            <Icon name={video!.reviewsClosed ? 'lock' : 'unlock'} />
+            {video!.reviewsClosed ? 'Rouvrir les révisions' : 'Clore les révisions'}
+          </button>
         {/if}
-        <button class="btn btn--small can-delete" type="button" onclick={() => (confirmDelete = true)}>Supprimer la vidéo…</button>
-      </div>
-    </section>
-
-    <ConfirmDialog
-      bind:open={confirmArchive}
-      title="Archiver cette vidéo ?"
-      confirmLabel={archivePlan?.possible ? 'Archiver définitivement' : 'Fermer'}
-      danger={archivePlan?.possible ?? false}
-      onConfirm={() => (archivePlan?.possible ? archive() : Promise.resolve())}
-    >
-      {#if archivePlan?.possible && archivePlan.keep}
-        <p>
-          La <strong>V{archivePlan.keep.number}</strong>{archivePlan.keep.status === 'approved' ? ' (validée)' : ''} reste dans la
-          bibliothèque du client, à revoir et à télécharger.
-        </p>
-        <p>
-          Supprimé définitivement :
-          {archivePlan.delete.length > 0 ? archivePlan.delete.map((n) => `V${n}`).join(', ') : 'aucune autre version'},
-          {archivePlan.revisions} révision{archivePlan.revisions > 1 ? 's' : ''}.
-          {#if archivePlan.freedBytes > 0}<strong>{formatBytes(archivePlan.freedBytes)}</strong> libérés.{/if}
-        </p>
-        <p>Cette action est irréversible.</p>
-      {:else}
-        <p>Cette vidéo n’a aucune version publiée : il n’y a rien à garder dans la bibliothèque du client. Publiez d’abord une version.</p>
+        <button class="btn" type="button" onclick={() => (editing = true)}><Icon name="pencil" />Modifier</button>
+        <ActionsMenu
+          label="Plus d’actions sur la vidéo"
+          items={[
+            video!.archived
+              ? { label: 'Désarchiver la vidéo', onSelect: () => setArchived(false) }
+              : { label: 'Archiver la vidéo…', onSelect: askArchive },
+            ...(canDelete() ? [{ label: 'Supprimer la vidéo…', danger: true, onSelect: () => (confirmDelete = true) }] : []),
+          ]}
+        />
       {/if}
-    </ConfirmDialog>
-
-    <ConfirmDialog bind:open={confirmDelete} title="Supprimer cette vidéo ?" confirmLabel="Supprimer définitivement" danger onConfirm={remove}>
-      <p>
-        « {video.title} » (n° {video.number}), ses versions, leurs fichiers et ses révisions seront supprimés. Ses liens cesseront
-        de fonctionner. Cette action est irréversible.
-      </p>
-    </ConfirmDialog>
+    {/snippet}
+    {#snippet below()}
+      {#if video!.tags.length > 0}
+        <ul class="tags" aria-label="Tags">
+          {#each video!.tags as tag (tag)}<li class="tag">{tag}</li>{/each}
+        </ul>
+      {/if}
+      {#if saved}<span class="visually-hidden" role="status">Enregistré</span>{/if}
+    {/snippet}
+  </PageHead>
+  {#if video.reviewsClosed}
+    <p class="notice">Révisions closes : le client ne voit plus que la vidéo (et le téléchargement s’il est autorisé). L’équipe garde tout ici.</p>
   {/if}
+
+  {#key versionsKey}<ReviewPlayer {video} />{/key}
+
+  {#if video.links}
+    <section class="links" aria-labelledby="links-title">
+      <div class="links__head">
+        <h2 class="section-title" id="links-title">Liens</h2>
+        <label class="check can-edit">
+          <input type="checkbox" checked={video.downloadAllowed} disabled={downloadBusy || readOnly()} onchange={(e) => setDownload(e.currentTarget.checked)} />
+          Téléchargement du master autorisé
+        </label>
+      </div>
+      <LinkPanel
+        bind:link={video.links.client}
+        title="Lien Client"
+        description="Versions, révisions, validation et téléchargement du master."
+      />
+      <LinkPanel
+        bind:link={video.links.view}
+        title="Lien Visualisation"
+        description="La dernière version validée, ou à défaut la dernière publiée. Rien d’autre."
+      />
+    </section>
+  {/if}
+
+  {#key versionsKey}<VersionsPanel {video} />{/key}
+
+  <Drawer bind:open={editing} title="Modifier la vidéo">
+    {@render fiche()}
+  </Drawer>
+
+  <ConfirmDialog
+    bind:open={confirmArchive}
+    title="Archiver cette vidéo ?"
+    confirmLabel={archivePlan?.possible ? 'Archiver définitivement' : 'Fermer'}
+    danger={archivePlan?.possible ?? false}
+    onConfirm={() => (archivePlan?.possible ? archive() : Promise.resolve())}
+  >
+    {#if archivePlan?.possible && archivePlan.keep}
+      <p>
+        La <strong>V{archivePlan.keep.number}</strong>{archivePlan.keep.status === 'approved' ? ' (validée)' : ''} reste dans la
+        bibliothèque du client, à revoir et à télécharger.
+      </p>
+      <p>
+        Supprimé définitivement :
+        {archivePlan.delete.length > 0 ? archivePlan.delete.map((n) => `V${n}`).join(', ') : 'aucune autre version'},
+        {archivePlan.revisions} révision{archivePlan.revisions > 1 ? 's' : ''}.
+        {#if archivePlan.freedBytes > 0}<strong>{formatBytes(archivePlan.freedBytes)}</strong> libérés.{/if}
+      </p>
+      <p>Cette action est irréversible.</p>
+    {:else}
+      <p>Cette vidéo n’a aucune version publiée : il n’y a rien à garder dans la bibliothèque du client. Publiez d’abord une version.</p>
+    {/if}
+  </ConfirmDialog>
+
+  <ConfirmDialog bind:open={confirmDelete} title="Supprimer cette vidéo ?" confirmLabel="Supprimer définitivement" danger onConfirm={remove}>
+    <p>
+      « {video.title} » (n° {video.number}), ses versions, leurs fichiers et ses révisions seront supprimés. Ses liens cesseront
+      de fonctionner. Cette action est irréversible.
+    </p>
+  </ConfirmDialog>
 {/if}
 
 <style>
-  .stack {
+  .narrow {
+    max-width: 640px;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .links {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    min-width: 0;
+    gap: 10px;
+  }
+
+  .links__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
   }
 </style>

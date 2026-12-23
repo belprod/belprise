@@ -157,8 +157,12 @@ final class ClientReviewController
      */
     private function resolve(Request $request, string $ref, bool $reviewing): array
     {
-        $parsed = Keys::parseVideoRef($ref) ?? throw HttpException::notFound();
-        $link = $this->services->links()->findByKey($parsed['key']);
+        $parsed = Keys::parseVideoRef($ref);
+        if ($parsed === null) {
+            $this->services->keyMissed();
+            throw HttpException::notFound();
+        }
+        $link = $this->services->linkByKey($parsed['key']);
         $access = $this->services->linkAccess();
         if ($link === null || $link['type'] !== 'client' || !$access->isUsable($link)) {
             throw HttpException::notFound();

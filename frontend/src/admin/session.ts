@@ -68,6 +68,8 @@ export interface AdminSession {
   recoveryCodesLeft?: number;
   /** Where the playback versions are encoded (§5.7 bis) */
   encoding?: 'browser' | 'server' | null;
+  /** The operator allows the encoding on the server: the user may choose it (3.3) */
+  encodingAllowed?: boolean;
   /** Public demo: shared accounts, next reset, credit of the films (§5.16) */
   demo?: DemoState | null;
   csrf: string;
