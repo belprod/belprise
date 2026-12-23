@@ -2,7 +2,7 @@
 
 Les nouveautés de chaque version de belprise. Les numéros suivent [SemVer](https://semver.org/lang/fr/) : un changement du premier chiffre demande une réinstallation ou une opération manuelle, décrite ici.
 
-## 3.3.1 — en préparation
+## 3.3.1 — 23 décembre 2026
 
 Corrections à la suite d'un audit de sécurité et de qualité.
 
