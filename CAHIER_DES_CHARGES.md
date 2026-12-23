@@ -1,8 +1,8 @@
 # belprise — Cahier des charges
 
 > Logiciel de revue vidéo créé par **belprod**, à code source disponible, que chacun installe sur son serveur.
-> Version 3.3 du cahier des charges — 23 décembre 2026 — statut : **en cours** (belprise 3.3.0)
-> 3.3 (produit 3.3) : **parcours de l'administration simplifié** (client → projet → vidéo → version, vues vignettes, actions groupées, §5.7) ; **clôture des révisions** d'une vidéo (§5.5) ; page vidéo du client qui **tient dans l'écran** (§5.1) ; bibliothèque groupée par projet (§5.3) ; **encodage choisi par chaque utilisateur** quand le serveur le permet (§5.7 bis) ; frein sur les mauvaises clés de lien (§6). Plan : [PLAN_3_3.md](PLAN_3_3.md).
+> Version 3.3 du cahier des charges — 23 décembre 2026 — statut : **livrée** (belprise 3.3.0)
+> 3.3 (produit 3.3.0, publiée le 23 décembre 2026) : **parcours de l'administration simplifié** (client → projet → vidéo → version, vues vignettes, actions groupées, §5.7) ; **clôture des révisions** d'une vidéo (§5.5) ; page vidéo du client qui **tient dans l'écran** (§5.1) ; bibliothèque groupée par projet (§5.3) ; **encodage choisi par chaque utilisateur** quand le serveur le permet (§5.7 bis) ; frein sur les mauvaises clés de lien (§6). Plan : [PLAN_3_3.md](PLAN_3_3.md).
 > 3.2 (produit 3.2.0, publiée le 22 décembre 2026) : **avis par e-mail des révisions** des clients, groupés une heure après ou une fois par jour (§5.14) ; **export des marqueurs pour Premiere Pro** en XML (§5.6) ; **menu repliable sur téléphone** dans l'administration (§5.7). Plan : [PLAN_3_2.md](PLAN_3_2.md).
 > 3.1 (produit 3.1) : **transferts de fichiers** (§5.18) : envoi de fichiers lourds par un lien qui expire au bout de 30 jours (« Repartir sur 30 jours » possible), page de téléchargement personnalisée par organisation (couleur, image ou vidéo de fond, liens), page « Ce lien a expiré », e-mails au choix de chacun. Plan : [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md).
 > 3.0 (produit 3.0) : belprise devient un **logiciel auto-hébergé, publié sur GitHub** sous licence PolyForm Shield (§5.17) ; la bêta et les forfaits nommés disparaissent (quota libre par organisation, §5.12) ; **un seul administrateur par organisation** (§2.2) ; **« Mot de passe oublié ? »** en libre-service et codes de secours de la double authentification (§5.10) ; **encodage des versions de lecture dans le navigateur ou sur le serveur** (FFmpeg facultatif, §5.7 bis) ; assistant d'installation et image Docker (§7.2) ; site vitrine du projet (§5.15) ; démo publique remise à zéro toutes les 6 h (§5.16). Nouveau départ : pas de reprise des données 2.x. Plan : [PLAN_V3.md](PLAN_V3.md).
@@ -297,6 +297,8 @@ Un import est **refusé** s'il ferait dépasser le quota de l'organisation (§5.
 - Le passage se fait à l'arrêt, sans saut d'image ; si la lecture du master se bloque deux fois, le lecteur revient au 720p à la même position et y reste. Une petite mention « Auto · 720p » ou « Auto · original » l'indique.
 - Dans l'administration, un choix « Qualité : Auto / 720p / Originale (master) » force l'une ou l'autre (vérification de l'étalonnage).
 - Les réponses partielles (requêtes Range ouvertes) sont limitées à quelques Mo : un déplacement dans la vidéo ne déclenche jamais la lecture du fichier entier sur le serveur.
+
+**Réglages** (3.3) : une seule entrée du menu, « Réglages », avec des onglets : **Équipe**, **Organisation** et **Page de téléchargement** pour l'Administrateur, **Mon compte** pour chacun.
 
 **Réglages de l'organisation** (Administrateur)
 - Nom et **logo** de l'organisation, **couleurs de l'interface d'administration** (accent, fond clair ou sombre), avec contrôle du contraste.

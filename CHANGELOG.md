@@ -2,6 +2,21 @@
 
 Les nouveautés de chaque version de belprise. Les numéros suivent [SemVer](https://semver.org/lang/fr/) : un changement du premier chiffre demande une réinstallation ou une opération manuelle, décrite ici.
 
+## 3.3.0 — 23 décembre 2026
+
+- **Parcours de l'administration simplifié** : moins de cartes et de boutons, des icônes, un fil d'Ariane client → projet → vidéo. La fiche d'un client montre ses projets et leurs vidéos sur une seule page ; ses couleurs, son texte d'accueil et son logo se règlent dans un panneau « Personnaliser ». Les actions rares ou définitives (archiver, supprimer, métadonnées…) passent dans un menu « ⋯ ».
+- **Liste ou vignettes** pour les clients et les vidéos, liste par défaut ; le choix est gardé dans le navigateur. Les logos des clients sont plus grands, sur un fond blanc ou sombre choisi selon leur contraste.
+- **Actions groupées** : cochez plusieurs clients, projets ou vidéos (les cases apparaissent au survol) pour les archiver ou les désarchiver d'un coup. Pour les vidéos, un récapitulatif dit avant de confirmer ce que l'archivage supprimera.
+- **Clore les révisions** d'une vidéo terminée : le client ne voit plus que la vidéo (et le téléchargement s'il est autorisé), sans outils de révision, anciennes révisions ni validation. L'équipe garde tout ; « Rouvrir les révisions » revient en arrière.
+- **Révisions** : la page s'ouvre sur les révisions « À faire ».
+- **Liens** présentés sur une ligne (adresse, Copier, Ouvrir) ; le mot de passe, l'échéance et « Régénérer » se déplient avec le bouton de réglages. « Exporter les marqueurs » regroupe l'EDL et le XML pour Premiere.
+- **Réglages** : Équipe, Organisation, Page de téléchargement et Mon compte sont réunis sous une seule entrée du menu, en onglets.
+- **Encodage par utilisateur** : quand le super-administrateur autorise l'encodage sur le serveur, chaque Administrateur et Éditeur choisit « Navigateur » (par défaut) ou « Serveur » au bas de son menu.
+- **Page vidéo du client** : le lecteur et ses révisions tiennent dans l'écran d'un ordinateur, sans défilement. Dans l'espace client, la bibliothèque est groupée par projet.
+- **Couverture** : on choisit l'image en parcourant la version 720p, fluide même sur une vidéo longue ; elle est prise dans le master en pleine qualité. « Régénérer les miniatures » repart de cette image. Le master se lit par morceaux de 8 Mo dans l'administration (fini la lecture qui tourne en rond sur un hébergement mutualisé).
+- **Sécurité** : au-delà de 20 adresses de lien inconnues en 10 minutes, la même connexion reçoit la page introuvable sur toutes les adresses de lien pendant 15 minutes, même valides.
+- **Installation** : rien à faire, la base se met à jour toute seule. Si l'encodage sur le serveur était choisi, chaque utilisateur repasse par défaut sur « Navigateur » : choisissez « Serveur » au bas du menu pour le retrouver.
+
 ## 3.2.0 — 22 décembre 2026
 
 - **Avis par e-mail des révisions** : l'administrateur et les éditeurs apprennent par e-mail ce que leurs clients ont écrit, répondu ou validé. Un seul e-mail groupé une heure après la première révision, ou un récapitulatif chaque matin à 8 h, ou rien : chacun choisit dans « Mon compte ». Les lecteurs et ce que fait l'équipe ne déclenchent rien ; la démo n'envoie rien.
