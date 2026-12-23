@@ -199,7 +199,7 @@ final class TransferDownloadTest extends TransferTestCase
 
         // Deleted by hand: 410 too, even with a password.
         $this->loginAgain();
-        $deleted = $this->sendTransfer(['b.txt' => 'bonjour'], ['password' => 'secret']);
+        $deleted = $this->sendTransfer(['b.txt' => 'bonjour'], ['password' => 'secret-lien']);
         $this->api('DELETE', '/api/admin/transfers/' . $deleted['id']);
         self::assertSame(410, $this->visit($deleted['link']['path'])->status);
 
@@ -234,7 +234,7 @@ final class TransferDownloadTest extends TransferTestCase
 
     public function testAPasswordGuardsThePageAndItsFiles(): void
     {
-        $transfer = $this->sendTransfer(['a.txt' => 'bonjour', 'b.txt' => 'salut'], ['password' => 'secret']);
+        $transfer = $this->sendTransfer(['a.txt' => 'bonjour', 'b.txt' => 'salut'], ['password' => 'secret-lien']);
         $page = $this->visit($transfer['link']['path']);
         self::assertSame(200, $page->status);
         self::assertStringNotContainsString('a.txt', $page->body);
@@ -243,7 +243,7 @@ final class TransferDownloadTest extends TransferTestCase
         $wrong = $this->request('POST', $transfer['link']['path'], ['Content-Type' => 'application/x-www-form-urlencoded'], 'password=faux', [], [], ['password' => 'faux']);
         self::assertStringContainsString('Mot de passe incorrect', $wrong->body);
         $this->db()->exec('DELETE FROM login_attempts');
-        $right = $this->request('POST', $transfer['link']['path'], ['Content-Type' => 'application/x-www-form-urlencoded'], 'password=secret', [], [], ['password' => 'secret']);
+        $right = $this->request('POST', $transfer['link']['path'], ['Content-Type' => 'application/x-www-form-urlencoded'], 'password=secret-lien', [], [], ['password' => 'secret-lien']);
         self::assertSame(303, $right->status);
         $cookies = array_map(static fn ($c) => $c['value'], $right->cookies());
         $unlocked = $this->request('GET', $transfer['link']['path'], [], '', $cookies);

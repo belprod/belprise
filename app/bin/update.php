@@ -5,6 +5,8 @@ declare(strict_types=1);
 // Update in one command (CAHIER_DES_CHARGES §7.2), from the installation folder:
 //     php app/bin/update.php ~/belprise-2.1.0.zip      (or the extracted folder)
 //     php app/bin/update.php ~/belprise-2.1.0.zip --check   checks the archive only
+//     --sha256=<empreinte>: the expected SHA-256 of the archive; without it, the
+//     belprise-x.y.z.zip.sha256 file next to the archive is used when present.
 // 1. checks the archive; 2. consistent copy of the database; 3. swaps app/,
 // public/ and site/ (the configuration and data/ stay); 4. applies the
 // migrations and checks the environment with the new code; on any failure,
@@ -60,6 +62,28 @@ $source = $package;
 if (is_file($package)) {
     if (!str_ends_with(strtolower($package), '.zip')) {
         $fail('L’archive doit être un fichier .zip produit par scripts/build-dist.sh.');
+    }
+    // The archive must be the one published: its SHA-256 is compared before anything is extracted.
+    $expected = null;
+    foreach ($argv as $arg) {
+        if (str_starts_with($arg, '--sha256=')) {
+            $expected = substr($arg, strlen('--sha256='));
+        }
+    }
+    if ($expected === null && is_file($package . '.sha256')) {
+        $expected = (string) strtok((string) file_get_contents($package . '.sha256'), " \t\r\n");
+    }
+    if ($expected === null) {
+        $say('ATTENTION : empreinte non vérifiée. Placez belprise-x.y.z.zip.sha256 (page Télécharger) à côté de l’archive, ou ajoutez --sha256=<empreinte>.');
+    } else {
+        $expected = strtolower(trim($expected));
+        if (preg_match('/^[0-9a-f]{64}$/D', $expected) !== 1) {
+            $fail('Empreinte SHA-256 illisible : 64 caractères hexadécimaux attendus.');
+        }
+        if (!hash_equals($expected, (string) hash_file('sha256', $package))) {
+            $fail('L’empreinte SHA-256 de l’archive ne correspond pas : archive altérée ou incomplète. Rien n’a été modifié ; téléchargez-la à nouveau.');
+        }
+        $say('Empreinte SHA-256 vérifiée.');
     }
     mkdir($work, 0700);
     if (class_exists(ZipArchive::class)) {

@@ -68,13 +68,21 @@ final class Environment
      *
      * @return array{path: string, version: string, probe: string|null}|null
      */
+    /**
+     * The usual places of FFmpeg. Tests empty this list to behave as on a
+     * server without FFmpeg, whatever the machine they run on.
+     *
+     * @var list<string>
+     */
+    public static array $usualPaths = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg'];
+
     public static function ffmpeg(?string $configured = null): ?array
     {
         if (!function_exists('proc_open')) {
             return null; // disabled by the host: nothing can be run
         }
         $env = getenv('BELPRISE_FFMPEG');
-        $candidates = array_filter([$configured, is_string($env) ? $env : null, '/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg']);
+        $candidates = array_filter([$configured, is_string($env) ? $env : null, ...self::$usualPaths]);
         foreach ($candidates as $path) {
             if (!@is_file($path) || !@is_executable($path)) {
                 continue;

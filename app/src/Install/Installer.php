@@ -140,7 +140,7 @@ HTML, 200, 1);
             'totp' => $this->postTotp($data, $code, $state),
             'organization' => $this->postOrganization($data, $code, $state),
             'encoding' => $this->postEncoding($data, $code, $state),
-            'summary' => $this->finish($state),
+            'summary' => $this->finish($state, ($data['hsts'] ?? '') === '1'),
         };
     }
 
@@ -416,6 +416,11 @@ HTML, 200, 5);
         $orgLine = $org === null
             ? 'aucune pour l’instant (à créer depuis l’exploitation)'
             : self::e($org['name']) . ' — administrateur invité : ' . self::e($org['admin']) . ' — quota : ' . self::e(Quota::label($org['quota']));
+        // HSTS (§6, audit SEC-005): proposed as soon as the address is in https.
+        $https = str_starts_with((string) $config['app_url'], 'https://');
+        $hsts = $https
+            ? '<label class="choice"><input type="checkbox" name="hsts" value="1" checked> <strong>Toujours en HTTPS</strong> (HSTS) — les navigateurs refuseront ensuite toute connexion en http. Décochez si le certificat est auto-signé ou provoque une alerte : le navigateur ne permettrait plus de passer outre.</label>'
+            : '';
 
         return $this->page('Résumé', <<<HTML
 <dl class="summary">
@@ -427,14 +432,16 @@ HTML, 200, 5);
 </dl>
 <form method="post" action="/installation">
   <input type="hidden" name="step" value="summary"><input type="hidden" name="code" value="{$c}">
+  {$hsts}
   <button type="submit">Installer belprise</button>
 </form>
 HTML, 200, 7);
     }
 
     /** @param array<string, mixed> $state */
-    private function finish(array $state): Response
+    private function finish(array $state, bool $hsts = false): Response
     {
+        $hsts = $hsts && str_starts_with((string) $state['config']['app_url'], 'https://');
         if (($state['stage'] ?? '') !== 'summary') {
             throw new HttpException(409, 'Étape manquante : reprenez l’installation depuis le début.');
         }
@@ -444,7 +451,7 @@ HTML, 200, 7);
             . "    'data_dir' => " . ($inData ? '__DIR__' : "__DIR__ . '/../data'") . ",\n"
             . "    'secret' => " . var_export($secret, true) . ",\n"
             . "    'xsendfile' => false,\n"
-            . "    'hsts' => false,\n"
+            . "    'hsts' => " . ($hsts ? 'true' : 'false') . ",\n"
             . "    'trusted_proxies' => [],\n"
             . "    'app_url' => " . var_export($state['config']['app_url'], true) . ",\n"
             . "    'mail_from' => " . var_export($state['config']['mail_from'], true) . ",\n"
@@ -494,6 +501,8 @@ HTML, 200, 7);
             : '<li><strong>La tâche planifiée</strong> (archivage, rappels, purges' . ($server ? ', encodage des versions de lecture' : '') . '), '
                 . ($server ? 'toutes les minutes' : 'une fois par heure') . '. Dans cPanel : « Tâches Cron », puis cette commande :<p class="key small">' . $cron . '</p></li>';
 
+        $hstsTodo = $hsts ? '' : '<li>Une fois le HTTPS vérifié avec un certificat valide, activez <code>\'hsts\' => true</code> dans la configuration.</li>';
+
         return $this->page('Installation terminée', <<<HTML
 <p>belprise est installé.</p>
 {$invitation}
@@ -501,7 +510,7 @@ HTML, 200, 7);
 <ol>
   {$task}
   <li><strong>Une copie de la configuration</strong> (<code>{$this->escaped($this->relative($this->configFile))}</code>) hors du serveur : sa clé secrète protège la double authentification.</li>
-  <li>Une fois le HTTPS vérifié, activez <code>'hsts' => true</code> dans la configuration.</li>
+  {$hstsTodo}
 </ol>
 <p><a class="button" href="/superadmin">Se connecter à l’exploitation</a></p>
 HTML);

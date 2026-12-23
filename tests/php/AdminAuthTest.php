@@ -145,6 +145,24 @@ final class AdminAuthTest extends AppTestCase
         self::assertFalse($this->decode($this->request('GET', '/api/admin/session'))['authenticated']);
     }
 
+    public function testSessionEndsAfterSevenDaysEvenWhenActive(): void
+    {
+        $this->setUpAccount();
+        $this->session->data['admin']['since'] = time() - \Belprise\Security\AdminAuth::MAX_LIFETIME + 60;
+        self::assertTrue($this->decode($this->request('GET', '/api/admin/session'))['authenticated']);
+
+        $this->session->data['admin']['since'] = time() - \Belprise\Security\AdminAuth::MAX_LIFETIME - 1;
+        self::assertFalse($this->decode($this->request('GET', '/api/admin/session'))['authenticated'], 'active, but too old');
+    }
+
+    public function testASessionOpenedBeforeTheLimitGetsItsStartNow(): void
+    {
+        $this->setUpAccount();
+        unset($this->session->data['admin']['since']);
+        self::assertTrue($this->decode($this->request('GET', '/api/admin/session'))['authenticated']);
+        self::assertEqualsWithDelta(time(), $this->session->data['admin']['since'], 5);
+    }
+
     public function testMalformedJsonIsABadRequest(): void
     {
         $response = $this->request('POST', '/api/admin/login', [

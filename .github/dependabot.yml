@@ -1,0 +1,7 @@
+# Proposes updates of the GitHub Actions pinned by commit (audit SEC-010).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

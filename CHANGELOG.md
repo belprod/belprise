@@ -2,6 +2,18 @@
 
 Les nouveautés de chaque version de belprise. Les numéros suivent [SemVer](https://semver.org/lang/fr/) : un changement du premier chiffre demande une réinstallation ou une opération manuelle, décrite ici.
 
+## 3.3.1 — en préparation
+
+Corrections de sécurité, à la suite d'un audit.
+
+- **Double authentification** : les codes faux sont désormais comptés par compte. Se reconnecter avec le mot de passe ne remet plus le compteur à zéro : le délai entre deux essais grandit jusqu'à 15 minutes, pour le super-administrateur comme pour les comptes des organisations. Un utilisateur qui se trompe une ou deux fois n'attend qu'une ou deux secondes.
+- **Sessions** : reconnexion demandée au bout de 7 jours, même en cas d'activité (12 h pour le super-administrateur).
+- **Avis par e-mail** : changer son mot de passe dans « Mon compte » envoie un avis ; changer d'adresse prévient l'ancienne adresse.
+- **Mots de passe des liens et des transferts** : 8 caractères au moins pour les nouveaux (4 auparavant) ; ceux déjà posés restent valables.
+- **HSTS** : l'assistant d'installation propose de l'activer quand l'adresse est en https.
+- **Mise à jour** : `update.php` compare l'empreinte SHA-256 de l'archive (fichier `.sha256` placé à côté, ou `--sha256=`) et refuse une archive altérée avant toute modification.
+- **Installation** : rien à faire, la base ne change pas. Les sessions ouvertes avant la mise à jour comptent leurs 7 jours à partir de la mise à jour. Sur une installation existante en https, vérifiez que la configuration contient `'hsts' => true`.
+
 ## 3.3.0 — 23 décembre 2026
 
 - **Parcours de l'administration simplifié** : moins de cartes et de boutons, des icônes, un fil d'Ariane client → projet → vidéo. La fiche d'un client montre ses projets et leurs vidéos sur une seule page ; ses couleurs, son texte d'accueil et son logo se règlent dans un panneau « Personnaliser ». Les actions rares ou définitives (archiver, supprimer, métadonnées…) passent dans un menu « ⋯ ».

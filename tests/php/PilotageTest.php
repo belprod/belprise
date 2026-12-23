@@ -219,7 +219,12 @@ final class PilotageTest extends AppTestCase
         self::assertSame('current', $this->api('POST', '/api/admin/password', ['current' => 'faux', 'password' => 'nouveau-mot-de-passe', 'confirmation' => 'nouveau-mot-de-passe'], 422)['field']);
         $this->db()->exec('DELETE FROM login_attempts');
         self::assertSame('password', $this->api('POST', '/api/admin/password', ['current' => 'un-mot-de-passe-long', 'password' => 'court', 'confirmation' => 'court'], 422)['field']);
+        self::assertSame([], $this->outbox->messages, 'nothing for a refused change');
         $this->api('POST', '/api/admin/password', ['current' => 'un-mot-de-passe-long', 'password' => 'nouveau-mot-de-passe', 'confirmation' => 'nouveau-mot-de-passe']);
+        // The holder is told (audit SEC-007), without the password.
+        self::assertCount(1, $this->outbox->messages);
+        self::assertSame([self::ADMIN_EMAIL, 'Belprise : votre mot de passe a changé'], [$this->outbox->messages[0]->to, $this->outbox->messages[0]->subject]);
+        self::assertStringNotContainsString('nouveau-mot-de-passe', $this->outbox->messages[0]->text);
 
         $this->api('POST', '/api/admin/logout');
         self::assertSame(401, $this->postJson('/api/admin/login', ['email' => self::ADMIN_EMAIL, 'password' => 'un-mot-de-passe-long'])->status);

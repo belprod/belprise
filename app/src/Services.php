@@ -221,6 +221,7 @@ final class Services
             $this->rateLimiter(),
             null,
             new SecretBox($this->config->secret, 'totp'),
+            $this->mailer(...),
         ));
     }
 

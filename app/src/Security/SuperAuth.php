@@ -17,7 +17,11 @@ use Closure;
 final class SuperAuth
 {
     public const THROTTLE_SCOPE = 'superadmin_login';
+    /** Authenticator codes, counted per account (see AdminAuth::TOTP_SCOPE). */
+    public const TOTP_SCOPE = 'superadmin_totp';
     public const IDLE_TIMEOUT = 7200; // 2 h
+    /** Sign in again after this, even when active (audit SEC-012). */
+    public const MAX_LIFETIME = 12 * 3600;
     public const PENDING_TTL = 300;
     public const MAX_CODE_FAILURES = 5;
 
@@ -76,7 +80,8 @@ final class SuperAuth
             $this->session->remove(self::SESSION_PENDING);
             throw new HttpException(401, 'Délai dépassé : saisissez à nouveau votre mot de passe.', ['restart' => true]);
         }
-        $wait = $this->limiter->attempt(self::THROTTLE_SCOPE, $clientKey);
+        $accountKey = self::totpKey((int) $admin['id']);
+        $wait = $this->limiter->attempt(self::TOTP_SCOPE, $accountKey);
         if ($wait > 0) {
             throw new HttpException(429, 'Trop de tentatives. Nouvel essai possible dans ' . $wait . ' s.', ['retryAfter' => $wait]);
         }
@@ -90,14 +95,20 @@ final class SuperAuth
                 throw new HttpException(401, 'Trop de codes incorrects : saisissez à nouveau votre mot de passe.', ['restart' => true]);
             }
             $this->session->set(self::SESSION_PENDING, ['failures' => $failures] + $pending);
-            throw new HttpException(401, 'Code incorrect.', ['retryAfter' => $this->limiter->failed(self::THROTTLE_SCOPE, $clientKey)]);
+            throw new HttpException(401, 'Code incorrect.', ['retryAfter' => $this->limiter->failed(self::TOTP_SCOPE, $accountKey)]);
         }
+        $this->limiter->clear(self::TOTP_SCOPE, $accountKey);
         $this->limiter->clear(self::THROTTLE_SCOPE, $clientKey);
         $this->session->remove(self::SESSION_PENDING);
         $this->session->regenerate();
-        $this->session->set(self::SESSION_KEY, ['id' => (int) $admin['id'], 'seen' => ($this->now)(), 'epoch' => (string) $admin['session_epoch']]);
+        $this->session->set(self::SESSION_KEY, ['id' => (int) $admin['id'], 'seen' => ($this->now)(), 'since' => ($this->now)(), 'epoch' => (string) $admin['session_epoch']]);
         $this->superadmins->touch((int) $admin['id'], gmdate('Y-m-d H:i:s', ($this->now)()));
         $this->current = false;
+    }
+
+    public static function totpKey(int $id): string
+    {
+        return hash('sha256', 'superadmin-totp|' . $id);
     }
 
     /** @return array<string, mixed>|null */
@@ -112,13 +123,14 @@ final class SuperAuth
         }
         $admin = $this->superadmins->find((int) $data['id']);
         $now = ($this->now)();
-        if ($admin === null || $now - (int) $data['seen'] > self::IDLE_TIMEOUT
+        $since = (int) ($data['since'] ?? $now);
+        if ($admin === null || $now - (int) $data['seen'] > self::IDLE_TIMEOUT || $now - $since > self::MAX_LIFETIME
             || !hash_equals((string) $admin['session_epoch'], (string) ($data['epoch'] ?? ''))) {
             $this->session->remove(self::SESSION_KEY);
 
             return $this->current = null;
         }
-        $this->session->set(self::SESSION_KEY, ['seen' => $now] + $data);
+        $this->session->set(self::SESSION_KEY, ['seen' => $now, 'since' => $since] + $data);
 
         return $this->current = $admin;
     }

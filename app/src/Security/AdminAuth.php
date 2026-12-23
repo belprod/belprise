@@ -7,6 +7,8 @@ namespace Belprise\Security;
 use Belprise\Database\Database;
 use Belprise\Http\HttpException;
 use Belprise\Http\SessionStore;
+use Belprise\Mail\Mailer;
+use Belprise\Mail\Message;
 use Belprise\Repository\Organizations;
 use Belprise\Repository\RecoveryCodes;
 use Belprise\Repository\Users;
@@ -21,7 +23,14 @@ final class AdminAuth
 {
     public const MIN_PASSWORD_LENGTH = 12;
     public const IDLE_TIMEOUT = 43200; // 12 h
+    /** Sign in again after this, even when active (audit SEC-012). */
+    public const MAX_LIFETIME = 7 * 86400;
     public const THROTTLE_SCOPE = 'admin_login';
+    /**
+     * Authenticator codes, counted per account: never cleared by a right
+     * password, so reconnecting does not reset the count (audit SEC-001).
+     */
+    public const TOTP_SCOPE = 'admin_totp';
 
     public const PASSWORD_SCOPE = 'admin_password';
     /** Seconds allowed between the password and the authenticator code. */
@@ -50,6 +59,8 @@ final class AdminAuth
         private readonly RateLimiter $limiter,
         ?Closure $now = null,
         private readonly ?SecretBox $box = null,
+        /** @var (Closure(): Mailer)|null notices of a changed e-mail or password (audit SEC-007) */
+        private readonly ?Closure $mailer = null,
     ) {
         $this->now = $now ?? static fn (): int => time();
     }
@@ -154,7 +165,8 @@ final class AdminAuth
             $this->session->remove(self::SESSION_PENDING);
             throw new HttpException(401, 'Délai dépassé : saisissez à nouveau votre mot de passe.', ['restart' => true]);
         }
-        $wait = $this->limiter->attempt(self::THROTTLE_SCOPE, $clientKey);
+        $accountKey = self::totpKey((int) $user['id']);
+        $wait = $this->limiter->attempt(self::TOTP_SCOPE, $accountKey);
         if ($wait > 0) {
             throw self::throttled($wait);
         }
@@ -174,11 +186,18 @@ final class AdminAuth
                 throw new HttpException(401, 'Trop de codes incorrects : saisissez à nouveau votre mot de passe.', ['restart' => true]);
             }
             $this->session->set(self::SESSION_PENDING, ['failures' => $failures] + $pending);
-            throw new HttpException(401, 'Code incorrect.', ['retryAfter' => $this->limiter->failed(self::THROTTLE_SCOPE, $clientKey)]);
+            throw new HttpException(401, 'Code incorrect.', ['retryAfter' => $this->limiter->failed(self::TOTP_SCOPE, $accountKey)]);
         }
+        $this->limiter->clear(self::TOTP_SCOPE, $accountKey);
         $this->limiter->clear(self::THROTTLE_SCOPE, $clientKey);
         $this->session->remove(self::SESSION_PENDING);
         $this->openSession($user);
+    }
+
+    /** Key of the per-account code counter (no e-mail, no address). */
+    public static function totpKey(int $userId): string
+    {
+        return hash('sha256', 'admin-totp|' . $userId);
     }
 
     /**
@@ -277,6 +296,19 @@ final class AdminAuth
         self::validatePassword($password, $confirmation);
         $this->users->update((int) $user['id'], ['password_hash' => password_hash($password, PASSWORD_ARGON2ID)]);
         $this->endOtherSessions($user);
+        $this->notify(
+            (string) $user['email'],
+            'Belprise : votre mot de passe a changé',
+            'Bonjour ' . $user['name'] . ",
+
+"
+            . 'Le mot de passe de votre compte belprise (' . $user['email'] . ') vient d’être changé depuis « Réglages › Mon compte ». '
+            . "Les autres sessions ouvertes ont été fermées.
+
+"
+            . "Si ce n’est pas vous, utilisez « Mot de passe oublié ? » sur la page de connexion, ou prévenez l’administrateur de votre organisation.
+",
+        );
     }
 
     /** Password typed again before a serious action (e.g. deleting the organization). */
@@ -302,6 +334,35 @@ final class AdminAuth
         }
         $this->users->update((int) $user['id'], $fields);
         $this->current = false;
+        if (isset($fields['email'])) {
+            // To the former address: the holder learns of it even if it was not them.
+            $this->notify(
+                (string) $user['email'],
+                'Belprise : l’adresse de votre compte a changé',
+                'Bonjour ' . $user['name'] . ",
+
+"
+                . 'L’adresse e-mail de votre compte belprise vient d’être changée de ' . $user['email'] . ' en ' . $fields['email']
+                . ". Cette adresse-ci ne reçoit plus rien de belprise.
+
+"
+                . "Si ce n’est pas vous, prévenez sans attendre l’administrateur de votre organisation.
+",
+            );
+        }
+    }
+
+    /** Best effort: a mail that does not go out never blocks the change. */
+    private function notify(string $to, string $subject, string $text): void
+    {
+        try {
+            if ($this->mailer === null) {
+                return;
+            }
+            ($this->mailer)()->send(new Message($to, $subject, $text . "\n--\nBelprise, propulsé par belprod — https://belprod.fr\n"));
+        } catch (\Throwable) {
+            // Nothing to do: the change is made.
+        }
     }
 
     /** Where this user's playback versions are encoded (3.3), already checked by the caller. */
@@ -330,15 +391,17 @@ final class AdminAuth
         }
         $now = ($this->now)();
         $user = $this->users->find((int) $data['uid']);
-        // Removed user, idle session, or credentials changed elsewhere.
-        if ($user === null || $now - (int) $data['seen'] > self::IDLE_TIMEOUT
+        // Sessions opened before 3.3.1 have no start: it counts from now.
+        $since = (int) ($data['since'] ?? $now);
+        // Removed user, idle or too old session, or credentials changed elsewhere.
+        if ($user === null || $now - (int) $data['seen'] > self::IDLE_TIMEOUT || $now - $since > self::MAX_LIFETIME
             || !hash_equals((string) $user['session_epoch'], (string) ($data['epoch'] ?? ''))) {
             $this->session->remove(self::SESSION_KEY);
 
             return $this->current = null;
         }
-        if (!$background) {
-            $this->session->set(self::SESSION_KEY, ['seen' => $now] + $data);
+        if (!$background || !isset($data['since'])) {
+            $this->session->set(self::SESSION_KEY, ($background ? [] : ['seen' => $now]) + ['since' => $since] + $data);
         }
 
         return $this->current = $user;
@@ -367,6 +430,7 @@ final class AdminAuth
         $this->session->set(self::SESSION_KEY, [
             'uid' => (int) $user['id'],
             'seen' => ($this->now)(),
+            'since' => ($this->now)(),
             'epoch' => (string) $user['session_epoch'],
         ]);
         $this->users->update((int) $user['id'], ['last_login_at' => gmdate('Y-m-d H:i:s', ($this->now)())]);

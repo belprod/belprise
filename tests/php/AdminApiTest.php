@@ -194,7 +194,7 @@ final class AdminApiTest extends AppTestCase
         ['client' => $client] = $this->createClientProjectVideo();
         $linkId = $client['link']['id'];
 
-        $link = $this->api('PATCH', '/api/admin/links/' . $linkId, ['password' => 'secret', 'expiresOn' => '2099-12-31']);
+        $link = $this->api('PATCH', '/api/admin/links/' . $linkId, ['password' => 'secret-lien', 'expiresOn' => '2099-12-31']);
         self::assertTrue($link['hasPassword']);
         self::assertSame('2099-12-31', $link['expiresOn']);
         self::assertSame('2099-12-31 22:59:59', $this->db()->query('SELECT expires_at FROM links WHERE id = ' . $linkId)->fetchColumn());

@@ -116,7 +116,7 @@ final class ClientExperienceTest extends AppTestCase
         self::assertSame(404, $this->request('GET', '/api/v/' . $ref . '/versions/' . $draft['id'] . '/download')->status);
 
         $published = $this->addVersion($this->fixture['video']['id']);
-        $this->api('PATCH', '/api/admin/links/' . $this->fixture['video']['links']['client']['id'], ['password' => 'secret1']);
+        $this->api('PATCH', '/api/admin/links/' . $this->fixture['video']['links']['client']['id'], ['password' => 'secret-lien1']);
         self::assertSame(404, $this->request('GET', '/api/v/' . $ref . '/versions/' . $published['id'] . '/download')->status);
     }
 

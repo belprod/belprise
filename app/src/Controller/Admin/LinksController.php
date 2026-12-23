@@ -16,7 +16,7 @@ use Belprise\Support\Input;
  */
 final class LinksController
 {
-    public const MIN_PASSWORD_LENGTH = 4;
+    public const MIN_PASSWORD_LENGTH = 8;
 
     public function __construct(private readonly Services $services)
     {

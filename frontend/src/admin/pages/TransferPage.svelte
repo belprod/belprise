@@ -243,7 +243,7 @@
           </div>
           <div class="field">
             <label class="field__label" for="{uid}-password">Mot de passe <span class="muted">(facultatif)</span></label>
-            <input class="input" id="{uid}-password" type="text" autocomplete="off" spellcheck="false" placeholder="Au moins 4 caractères" bind:value={password} />
+            <input class="input" id="{uid}-password" type="text" autocomplete="off" spellcheck="false" placeholder="Au moins 8 caractères" bind:value={password} />
           </div>
         </div>
         <p class="panel__text">

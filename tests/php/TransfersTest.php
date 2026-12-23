@@ -129,7 +129,7 @@ final class TransfersTest extends TransferTestCase
 
     public function testTitleMessagePasswordAndLinkOptions(): void
     {
-        $transfer = $this->sendTransfer(['a.txt' => 'bonjour'], ['title' => 'Livraison', 'message' => 'Voici', 'password' => 'secret']);
+        $transfer = $this->sendTransfer(['a.txt' => 'bonjour'], ['title' => 'Livraison', 'message' => 'Voici', 'password' => 'secret-lien']);
         self::assertSame('Livraison', $transfer['title']);
         self::assertTrue($transfer['link']['hasPassword']);
 

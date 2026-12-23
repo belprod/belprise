@@ -1,7 +1,8 @@
 # belprise — Cahier des charges
 
 > Logiciel de revue vidéo créé par **belprod**, à code source disponible, que chacun installe sur son serveur.
-> Version 3.3 du cahier des charges — 23 décembre 2026 — statut : **livrée** (belprise 3.3.0)
+> Version 3.3 du cahier des charges — 23 décembre 2026 — statut : **livrée** (belprise 3.3.0) ; 3.3.1 en préparation
+> 3.3.1 (corrections de l'audit de sécurité du 23 décembre 2026) : codes de double authentification limités **par compte** ; sessions limitées à 7 jours (12 h pour l'exploitation) ; avis par e-mail quand l'adresse ou le mot de passe d'un compte change ; mots de passe de lien et de transfert de 8 caractères au moins ; HSTS proposé à l'installation ; empreinte de l'archive vérifiée à la mise à jour (§5.14, §6, §7.2). Les limites assumées sont écrites au §6 (« Limites connues »).
 > 3.3 (produit 3.3.0, publiée le 23 décembre 2026) : **parcours de l'administration simplifié** (client → projet → vidéo → version, vues vignettes, actions groupées, §5.7) ; **clôture des révisions** d'une vidéo (§5.5) ; page vidéo du client qui **tient dans l'écran** (§5.1) ; bibliothèque groupée par projet (§5.3) ; **encodage choisi par chaque utilisateur** quand le serveur le permet (§5.7 bis) ; frein sur les mauvaises clés de lien (§6). Plan : [PLAN_3_3.md](PLAN_3_3.md).
 > 3.2 (produit 3.2.0, publiée le 22 décembre 2026) : **avis par e-mail des révisions** des clients, groupés une heure après ou une fois par jour (§5.14) ; **export des marqueurs pour Premiere Pro** en XML (§5.6) ; **menu repliable sur téléphone** dans l'administration (§5.7). Plan : [PLAN_3_2.md](PLAN_3_2.md).
 > 3.1 (produit 3.1) : **transferts de fichiers** (§5.18) : envoi de fichiers lourds par un lien qui expire au bout de 30 jours (« Repartir sur 30 jours » possible), page de téléchargement personnalisée par organisation (couleur, image ou vidéo de fond, liens), page « Ce lien a expiré », e-mails au choix de chacun. Plan : [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md).
@@ -390,6 +391,7 @@ La purge ne supprime jamais plus que le nécessaire, est journalisée, et dispos
 
 - Envoyés par le serveur de l'hébergeur (fonction `mail()` de PHP, sans dépendance externe), au nom de belprise, avec l'expéditeur choisi à l'installation.
 - Messages : invitation, mot de passe oublié et réinitialisation, déclassement et rappels, purge effectuée, suppression d'organisation (demande, rappels, exécution), e-mail de test de l'assistant d'installation.
+- **Avis de changement (3.3.1)** : quand un utilisateur change son mot de passe dans « Mon compte », un e-mail le lui signale ; quand il change son adresse, l'**ancienne** adresse est prévenue. Jamais le mot de passe dans le message ; un envoi qui échoue ne bloque pas le changement. La nouvelle adresse n'est pas confirmée par lien.
 - **Transferts (3.1)**, à l'auteur et sur ses propres transferts, **chacun choisissant dans « Mon compte → E-mails »** ce qu'il reçoit : premier téléchargement (oui par défaut) ; chaque nouveau téléchargement, regroupés au plus une fois par heure et par transfert (non) ; rappel 3 jours avant l'échéance si le transfert n'a jamais été téléchargé (oui) ; rappel 3 jours avant l'échéance dans tous les cas (non) ; transfert expiré et fichiers effacés (non). Ils mènent à la fiche dans l'administration, jamais au lien de transfert.
 - **Révisions des clients (3.2)**, choisies par chacun dans « Mon compte → E-mails » : quand un client écrit une révision ou une réponse, ou valide une version, un e-mail regroupé par vidéo (nombre de révisions, réponses et validations, extrait des trois premières révisions). Rythme : **groupé, une heure après** (par défaut : l'e-mail part une heure après la première activité non signalée et regroupe tout ce qui a suivi), une fois par jour (premier passage après 8 h, heure de Paris **[À décider — Q-32-4]**) ou jamais. Pour l'Administrateur et les Éditeurs, actif par défaut ; **jamais pour les Lecteurs**. Ce que fait l'équipe ne déclenche rien. L'e-mail mène à la page de la vidéo dans l'administration, jamais à un lien client ; activer l'avis ne rattrape pas le passé. Aucun e-mail en mode démo.
 - En français, texte et HTML simple, **sans image distante ni pixel de suivi**.
@@ -487,7 +489,7 @@ Usage : envoyer des fichiers lourds (rushes, exports, sous-titres, visuels) à u
 - **Seule exception (3.0) : l'avis de nouvelle version.** Le **serveur**, par la tâche planifiée et une fois par jour au plus, lit `https://belprise.fr/versions.json`, sans rien envoyer d'autre que la requête elle-même. Aucun navigateur ne contacte belprise.fr. Désactivable dans la configuration (`'update_check' => false`).
 
 **En-têtes de sécurité**
-- Content-Security-Policy stricte (`default-src 'self'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Permissions-Policy` restrictive, HSTS une fois le HTTPS en place.
+- Content-Security-Policy stricte (`default-src 'self'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Permissions-Policy` restrictive, HSTS une fois le HTTPS en place. **3.3.1** : l'assistant d'installation propose HSTS (case cochée quand l'adresse est en `https://`, à décocher pour un certificat auto-signé).
 
 **Cloisonnement des organisations**
 - Toute requête de l'administration est limitée à l'organisation de l'utilisateur connecté et aux droits de son rôle.
@@ -504,12 +506,14 @@ Usage : envoyer des fichiers lourds (rushes, exports, sous-titres, visuels) à u
 
 **Comptes**
 - Mots de passe en Argon2id ; session `HttpOnly`, `Secure`, `SameSite=Strict` ; jeton CSRF sur tout envoi ; limitation des tentatives avec un délai croissant.
+- **Codes de double authentification (3.3.1)** : les codes faux sont comptés **par compte** (et non par adresse IP), avec le même délai croissant jusqu'à 15 minutes ; un mot de passe juste ou une nouvelle connexion ne remettent pas le compte à zéro, seul un code accepté le fait. Même règle pour le super-administrateur.
+- **Durée des sessions (3.3.1)** : fin après 12 h d'inactivité et, même active, après **7 jours** (administration) ; 2 h d'inactivité et **12 h** au plus pour le super-administrateur.
 - Codes de secours de la double authentification : aléatoires, stockés sous forme d'empreinte, à usage unique.
 - « Mot de passe oublié » : réponse identique que l'adresse existe ou non, demandes limitées, jeton à usage unique valable 1 heure.
 - Changer de mot de passe ou de double authentification ferme les autres sessions de l'utilisateur.
 - Invitations : jeton aléatoire stocké sous forme d'empreinte, à usage unique, valable 7 jours.
 
-**Liens protégés par mot de passe** : formulaire neutre, mêmes protections contre les tentatives répétées, cookie limité au lien.
+**Liens protégés par mot de passe** : formulaire neutre, mêmes protections contre les tentatives répétées, cookie limité au lien. Mot de passe de **8 caractères au moins** pour les liens et les transferts (3.3.1 ; 4 auparavant, les mots de passe déjà posés restent valables).
 
 **Transferts (3.1)**
 - **Seule exception à la 404 neutre** : un transfert **expiré ou supprimé** dont la trace existe encore (90 jours) affiche la page « Ce lien a expiré » (statut 410), sans titre, fichiers ni message. Une clé fausse, l'ancienne clé d'un lien régénéré, un lien désactivé, un transfert en cours d'envoi ou une trace effacée donnent la 404 neutre. Une clé de 10 lettres ne se devine pas : la page ne renseigne que celui qui avait le lien.
@@ -527,6 +531,11 @@ Usage : envoyer des fichiers lourds (rushes, exports, sous-titres, visuels) à u
 - Données hébergées chez l'hébergeur choisi par l'exploitant. Des **modèles** de mentions légales et de politique de confidentialité sont fournis, à compléter par chaque exploitant.
 
 **Journaux** : jamais de mot de passe, de clé de lien, de jeton d'invitation ni d'adresse IP en clair.
+
+**Limites connues, assumées (audit du 23 décembre 2026)**
+- **Master et téléchargement interdit** : le lecteur des pages publiques reçoit l'URL signée du master (lecture tant que la version de lecture n'existe pas, qualité automatique, §5.7 bis), y compris sur les liens Visualisation, Collection et Client sans téléchargement. Le bouton « Télécharger » reste absent et la route de téléchargement refusée, mais une personne avertie peut récupérer le master par cette URL. Les segments HLS restent de toute façon copiables : aucune page de lecture n'empêche une copie.
+- **Lien coupé et URL déjà délivrées** : désactiver, régénérer ou protéger un lien coupe aussitôt ses pages, mais les URL média signées déjà délivrées restent valables jusqu'à leur échéance (4 à 5 h).
+- **Une adresse, un compte sur toute l'installation** : inviter une adresse qui a déjà un compte, dans n'importe quelle organisation, est refusé avec « elle a déjà un compte belprise ». Un administrateur peut donc savoir qu'une adresse est utilisée sur l'installation (les organisations d'une installation sont ouvertes par son exploitant).
 
 ---
 
@@ -562,7 +571,7 @@ Usage : envoyer des fichiers lourds (rushes, exports, sous-titres, visuels) à u
   5. première organisation (facultatif) : nom, quota, e-mail de son administrateur (invitation) ;
   6. encodage des versions de lecture : navigateur, ou serveur si FFmpeg est détecté ;
   7. résumé, avec la ligne de tâche planifiée prête à copier (toutes les heures, ou toutes les minutes avec l'encodage sur le serveur).
-- **Mise à jour en une commande** (à partir de la 3.0) : `php app/bin/update.php belprise-x.y.z.zip`, avec sauvegarde de la base, remplacement du code en gardant la configuration, contrôle de l'environnement et retour en arrière automatique en cas d'échec. Avec Docker : nouvelle image, les migrations s'appliquent au démarrage.
+- **Mise à jour en une commande** (à partir de la 3.0) : `php app/bin/update.php belprise-x.y.z.zip`, avec vérification de l'empreinte SHA-256 de l'archive quand elle est fournie (fichier `.sha256` voisin ou `--sha256=`, 3.3.1), sauvegarde de la base, remplacement du code en gardant la configuration, contrôle de l'environnement et retour en arrière automatique en cas d'échec. Avec Docker : nouvelle image, les migrations s'appliquent au démarrage.
 - La 3.0 ne reprend pas les installations 2.x : on réinstalle.
 
 ### 7.3 Arborescence du dépôt (indicative)

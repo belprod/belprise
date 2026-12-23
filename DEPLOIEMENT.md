@@ -273,8 +273,10 @@ cd ~/belprise
 php app/bin/update.php ~/belprise-3.0.1.zip          # --check : vérifie l'archive sans rien modifier
 ```
 
+Téléchargez aussi le fichier `belprise-x.y.z.zip.sha256` (page Télécharger) et placez-le à côté de l'archive : la commande compare l'empreinte et refuse une archive altérée ou incomplète avant toute modification. À défaut, donnez l'empreinte avec `--sha256=<empreinte>` ; sans l'une ni l'autre, elle prévient seulement que l'empreinte n'a pas été vérifiée.
+
 La commande :
-1. vérifie l'archive ;
+1. vérifie l'archive (empreinte SHA-256, contenu) ;
 2. copie la base (`data/avant-maj-<version>.sqlite`) ;
 3. remplace `app/`, `public/` et `site/` en gardant la configuration ;
 4. applique les migrations et contrôle l'environnement avec le nouveau code.

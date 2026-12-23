@@ -131,7 +131,7 @@
               type="text"
               autocomplete="off"
               spellcheck="false"
-              placeholder="Au moins 4 caractères"
+              placeholder="Au moins 8 caractères"
               bind:value={password}
             />
             <button class="btn btn--small btn--primary" type="submit" disabled={busy}>Enregistrer</button>

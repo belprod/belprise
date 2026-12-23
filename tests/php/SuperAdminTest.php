@@ -69,6 +69,15 @@ final class SuperAdminTest extends AppTestCase
         self::assertSame(403, $this->superPost('/api/superadmin/organizations', ['name' => 'X', 'email' => 'x@y.fr', 'quotaGb' => 5], 'forged')->status);
     }
 
+    public function testTheOperatorSessionEndsAfterTwelveHoursEvenWhenActive(): void
+    {
+        $this->superLogin();
+        $this->session->data['superadmin']['since'] = time() - \Belprise\Security\SuperAuth::MAX_LIFETIME + 60;
+        self::assertSame(200, $this->request('GET', '/api/superadmin/organizations')->status);
+        $this->session->data['superadmin']['since'] = time() - \Belprise\Security\SuperAuth::MAX_LIFETIME - 1;
+        self::assertSame(401, $this->request('GET', '/api/superadmin/organizations')->status);
+    }
+
     public function testTheOperatorSessionOpensNoContent(): void
     {
         // belprod has content.

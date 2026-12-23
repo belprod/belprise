@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Belprise\Tests;
 
 use Belprise\Http\Request;
+use Belprise\Install\Environment;
 use Belprise\Install\Installer;
 use Belprise\Mail\Outbox;
 use Belprise\Security\Totp;
@@ -28,10 +29,18 @@ final class InstallerTest extends TestCase
         mkdir($this->root . '/public', 0700, true);
         symlink(dirname(__DIR__, 2) . '/app/migrations', $this->root . '/app/migrations');
         $this->outbox = new Outbox();
+        // As on a server without FFmpeg, even when this machine has it.
+        $this->usualPaths = Environment::$usualPaths;
+        Environment::$usualPaths = [];
+        putenv('BELPRISE_FFMPEG');
     }
+
+    /** @var list<string> */
+    private array $usualPaths;
 
     protected function tearDown(): void
     {
+        Environment::$usualPaths = $this->usualPaths;
         putenv('BELPRISE_CONFIG');
         @unlink($this->root . '/app/migrations');
         TempDir::remove($this->root);
@@ -109,10 +118,11 @@ final class InstallerTest extends TestCase
         $summary = $this->step('encoding', ['mode' => 'browser']);
         self::assertStringContainsString('belprod — administrateur invité : jules@belprod.test — quota : 500 Go', $summary->body);
         self::assertStringContainsString('encodées dans le navigateur', $summary->body);
+        self::assertStringContainsString('name="hsts" value="1" checked', $summary->body, 'HSTS proposed for an https address');
         self::assertFileDoesNotExist($this->root . '/app/config.php', 'nothing is written before the last step');
 
         // 6. Everything is written at once.
-        $done = $this->step('summary');
+        $done = $this->step('summary', ['hsts' => '1']);
         self::assertStringContainsString('Installation terminée', $done->body);
         self::assertStringContainsString('Invitation envoyée à jules@belprod.test', $done->body);
         self::assertStringContainsString(Installer::cronLine($this->root), html_entity_decode($done->body));
@@ -123,6 +133,8 @@ final class InstallerTest extends TestCase
         $config = require $this->root . '/app/config.php';
         self::assertSame(['https://app.belprise.fr', 64, realpath($this->root . '/data')], [$config['app_url'], strlen($config['secret']), realpath($config['data_dir'])]);
         self::assertArrayNotHasKey('operator_email', $config, 'no beta any more (3.0)');
+        self::assertTrue($config['hsts'], 'HSTS on, as chosen (audit SEC-005)');
+        self::assertStringNotContainsString('activez', $done->body);
         $db = new \PDO('sqlite:' . $this->root . '/data/belprise.sqlite');
         self::assertSame('exploitation@belprise.fr', $db->query('SELECT email FROM superadmins')->fetchColumn());
         self::assertSame(['belprod', 500000000000], $db->query('SELECT name, quota_bytes FROM organizations')->fetch(\PDO::FETCH_NUM));

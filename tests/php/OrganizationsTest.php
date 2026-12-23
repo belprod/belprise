@@ -362,9 +362,16 @@ final class OrganizationsTest extends AppTestCase
         $this->db()->exec('DELETE FROM login_attempts');
         $state = $this->api('PATCH', '/api/admin/account', ['name' => 'Jules B.', 'email' => 'jules@belprise.fr', 'password' => self::ADMIN_PASSWORD]);
         self::assertSame(['Jules B.', 'jules@belprise.fr'], [$state['user']['name'], $state['user']['email']]);
+        // The former address is told (audit SEC-007).
+        $notices = array_values(array_filter($this->outbox->messages, static fn ($m) => str_contains($m->subject, 'adresse de votre compte')));
+        self::assertCount(1, $notices);
+        self::assertSame(self::ADMIN_EMAIL, $notices[0]->to);
+        self::assertStringContainsString('jules@belprise.fr', $notices[0]->text);
         $this->signIn('jules@belprise.fr', self::ADMIN_PASSWORD);
 
-        // Name only: no password needed.
+        // Name only: no password needed, no e-mail.
+        $before = count($this->outbox->messages);
         self::assertSame('Jules', $this->api('PATCH', '/api/admin/account', ['name' => 'Jules', 'email' => 'jules@belprise.fr', 'password' => ''])['user']['name']);
+        self::assertCount($before, $this->outbox->messages);
     }
 }
