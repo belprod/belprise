@@ -21,7 +21,7 @@ final class AdminApiTest extends AppTestCase
             ['GET', '/api/admin/projects'], ['POST', '/api/admin/projects'], ['GET', '/api/admin/projects/1'],
             ['PATCH', '/api/admin/projects/1'], ['DELETE', '/api/admin/projects/1'],
             ['GET', '/api/admin/videos'], ['POST', '/api/admin/videos'], ['GET', '/api/admin/videos/1'],
-            ['PATCH', '/api/admin/videos/1'], ['DELETE', '/api/admin/videos/1'], ['GET', '/api/admin/tags'],
+            ['PATCH', '/api/admin/videos/1'], ['DELETE', '/api/admin/videos/1'], ['GET', '/api/admin/tags'], ['POST', '/api/admin/videos/1/keep'],
             ['PATCH', '/api/admin/links/1'], ['POST', '/api/admin/links/1/regenerate'],
             ['GET', '/api/admin/videos/1/versions'], ['PATCH', '/api/admin/versions/1'], ['DELETE', '/api/admin/versions/1'],
             ['POST', '/api/admin/versions/1/images'], ['GET', '/api/admin/versions/1/file'], ['POST', '/api/admin/versions/1/encode'],

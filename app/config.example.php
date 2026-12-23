@@ -28,7 +28,4 @@ return [
 
     // Sender of the e-mails (invitations, notices). The domain needs SPF / DKIM.
     'mail_from' => 'Belprise <no-reply@belprise.fr>',
-
-    // Address that receives the beta access requests (also listed in /superadmin).
-    'operator_email' => '',
 ];

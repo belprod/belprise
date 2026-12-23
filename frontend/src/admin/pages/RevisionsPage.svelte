@@ -26,6 +26,8 @@
     versionNumber: number;
   }
 
+  /** Comments::SEARCH_LIMIT on the server */
+  const SEARCH_LIMIT = 500;
   let items = $state<Feedback[] | null>(null);
   let error = $state('');
   let clients = $state<Client[]>([]);
@@ -150,9 +152,16 @@
       </tbody>
     </table>
   </div>
+  {#if items.length >= SEARCH_LIMIT}
+    <p class="notice limit">Seules les {SEARCH_LIMIT} révisions les plus récentes sont affichées : précisez la recherche ou les filtres pour voir les plus anciennes.</p>
+  {/if}
 {/if}
 
 <style>
+  .limit {
+    margin-top: 12px;
+  }
+
   .feedback__client {
     font-weight: 500;
   }

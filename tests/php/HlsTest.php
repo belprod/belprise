@@ -73,11 +73,13 @@ final class HlsTest extends AppTestCase
     {
         $segments = (string) file_get_contents(__DIR__ . '/../fixtures/media/tc25-01000000.mp4');
         self::assertSame(['stored' => 'hls/segments-1.mp4'], $this->sendFile('hls/segments-1.mp4', $segments));
-        self::assertFileExists($this->hlsDir() . '/segments-1.mp4');
+        self::assertFileExists($this->hlsDir() . '-new/segments-1.mp4', 'prepared aside');
         self::assertNull($this->api('GET', '/api/admin/videos/' . $this->fixture['video']['id'] . '/versions')[0]['hlsUrl'], 'not before the playlists');
 
         $version = $this->api('POST', '/api/admin/versions/' . $this->version['id'] . '/hls', ['playlists' => ['master.m3u8' => self::MASTER, 'playlist-1.m3u8' => self::PLAYLIST]]);
         self::assertMatchesRegularExpression('#^/media/media/\d+/1001/v1/hls/master\.m3u8\?e=\d+&s=#', (string) $version['hlsUrl']);
+        self::assertFileExists($this->hlsDir() . '/segments-1.mp4');
+        self::assertDirectoryDoesNotExist($this->hlsDir() . '-new');
 
         $master = $this->request('GET', (string) $version['hlsUrl']);
         self::assertSame(['application/vnd.apple.mpegurl', 200], [$master->header('Content-Type'), $master->status]);
@@ -142,12 +144,26 @@ final class HlsTest extends AppTestCase
         self::assertSame([422, 'versionId'], [$refused->status, $this->decode($refused)['field']]);
     }
 
-    public function testClearingRemovesThePlaybackVersion(): void
+    public function testANewPlaybackVersionReplacesThePreviousOneOnlyOnceComplete(): void
     {
-        $this->sendFile('hls/segments-1.mp4', str_repeat('x', 3000));
-        $this->api('POST', '/api/admin/versions/' . $this->version['id'] . '/hls', ['playlists' => ['master.m3u8' => self::MASTER, 'playlist-1.m3u8' => self::PLAYLIST]]);
-        self::assertNull($this->api('DELETE', '/api/admin/versions/' . $this->version['id'] . '/hls')['hlsUrl']);
-        self::assertDirectoryDoesNotExist($this->hlsDir());
+        $path = '/api/admin/versions/' . $this->version['id'] . '/hls';
+        $playlists = ['playlists' => ['master.m3u8' => self::MASTER, 'playlist-1.m3u8' => self::PLAYLIST]];
+        $this->sendFile('hls/segments-1.mp4', str_repeat('a', 3000));
+        $this->api('POST', $path, $playlists);
+
+        // « Générer la version de lecture » again: the attempt starts, sends a part, then fails.
+        self::assertNotNull($this->api('DELETE', $path)['hlsUrl'], 'still playing (audit BUG-001)');
+        $this->sendFile('hls/segments-1.mp4', str_repeat('b', 3000));
+        self::assertNotNull($this->api('GET', '/api/admin/videos/' . $this->fixture['video']['id'] . '/versions')[0]['hlsUrl']);
+        self::assertSame(str_repeat('a', 3000), file_get_contents($this->hlsDir() . '/segments-1.mp4'), 'the files in use are untouched');
+
+        // A later attempt drops the leftovers, then takes the place of the previous version.
+        $this->api('DELETE', $path);
+        self::assertDirectoryDoesNotExist($this->hlsDir() . '-new');
+        $this->sendFile('hls/segments-1.mp4', str_repeat('c', 3000));
+        $this->api('POST', $path, $playlists);
+        self::assertSame(str_repeat('c', 3000), file_get_contents($this->hlsDir() . '/segments-1.mp4'));
+        self::assertSame([], glob(dirname($this->hlsDir()) . '/hls-*') ?: [], 'no previous or staged files left');
     }
 
     public function testAViewerCannotChangeIt(): void

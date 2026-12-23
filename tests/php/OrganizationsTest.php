@@ -90,6 +90,7 @@ final class OrganizationsTest extends AppTestCase
             ['DELETE', "/api/admin/projects/{$a['project']}"],
             ['GET', "/api/admin/videos/{$a['video']}"], ['PATCH', "/api/admin/videos/{$a['video']}"],
             ['DELETE', "/api/admin/videos/{$a['video']}"], ['GET', "/api/admin/videos/{$a['video']}/versions"],
+            ['POST', "/api/admin/videos/{$a['video']}/keep"],
             ['PATCH', "/api/admin/links/{$a['spaceLink']}"], ['POST', "/api/admin/links/{$a['spaceLink']}/regenerate"],
             ['PATCH', "/api/admin/links/{$a['clientLink']}"], ['POST', "/api/admin/links/{$a['clientLink']}/regenerate"],
             ['PATCH', "/api/admin/versions/{$a['version']}"], ['DELETE', "/api/admin/versions/{$a['version']}"],
@@ -140,7 +141,6 @@ final class OrganizationsTest extends AppTestCase
         (new \Belprise\Repository\Activity($this->db()))->record('version', $mine['video'], $mine['version'], 1);
         $dashboard = $this->api('GET', '/api/admin/dashboard');
         self::assertSame([$mine['video']], array_column($dashboard['recent']['videos'], 'id'));
-        self::assertSame([$mine['client']], array_column($dashboard['recent']['clients'], 'id'));
         self::assertSame([1, 1, 1], [$dashboard['clients'], $dashboard['projects'], $dashboard['videos']]);
         // Video numbers are per organization: both start at 1001.
         self::assertSame([1001, 1001], [$this->a['number'], $mine['number']]);

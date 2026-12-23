@@ -8,6 +8,7 @@ use Belprise\Database\Database;
 use Belprise\Http\HttpException;
 use Belprise\Http\Request;
 use Belprise\Http\Response;
+use Belprise\Media\AutoArchiver;
 use Belprise\Media\VideoArchiver;
 use Belprise\Services;
 use Belprise\Storage;
@@ -161,6 +162,18 @@ final class VideosController
         return Response::json($this->present($this->find($id)));
     }
 
+    /** « Conserver » (§5.13, 3.3.1): the automatic archiving is pushed back 6 months. */
+    public function keep(int $id): Response
+    {
+        $video = $this->find($id);
+        if ($video['archived_at'] === null) {
+            (new AutoArchiver($this->services->db(), $this->services->storage()))
+                ->keep($id, (string) ($this->services->user()['name'] ?? ''), (int) $this->services->organizationId(), new \DateTimeImmutable());
+        }
+
+        return Response::json($this->present($this->find($id)));
+    }
+
     private function archiver(): VideoArchiver
     {
         return new VideoArchiver($this->services->db(), $this->services->storage());
@@ -212,7 +225,12 @@ final class VideosController
             }
         }
 
-        return $this->services->presenter()->video($video, $links);
+        $scheduled = $video['archived_at'] === null
+            ? (new AutoArchiver($this->services->db(), $this->services->storage()))->scheduledFor((int) $video['id'])
+            : null;
+
+        return $this->services->presenter()->video($video, $links)
+            + ['autoArchiveAt' => $scheduled?->format('Y-m-d\TH:i:s\Z')];
     }
 
     private static function id(?string $value): ?int

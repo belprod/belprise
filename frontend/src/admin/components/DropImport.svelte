@@ -207,4 +207,16 @@
   .drop__error {
     color: color-mix(in srgb, var(--status-refused) var(--status-ink, 100%), var(--text));
   }
+
+  /* Phone and narrow tablet: no dropping with a finger, only the button (audit UX-002). */
+  @media (max-width: 900px) {
+    .drop {
+      padding: 0;
+      border: none;
+    }
+
+    .drop__row .drop__text {
+      display: none;
+    }
+  }
 </style>

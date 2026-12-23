@@ -102,7 +102,7 @@
   </ul>
 {:else}
   <div class="table-wrap">
-    <table class={['table', 'videos-table', { 'has-selection': selection.size > 0, 'videos-table--context': context }]}>
+    <table class={['table', 'table--stack', 'videos-table', { 'has-selection': selection.size > 0, 'videos-table--context': context }]}>
       <thead>
         <tr>
           {#if !readOnly()}
@@ -129,7 +129,7 @@
                 </label>
               </td>
             {/if}
-            <td>
+            <td class="cell-video">
               <span class="video-cell">
                 <span class="video-cell__thumb">{#if video.thumbUrl}<img src={video.thumbUrl} alt="" loading="lazy" />{/if}</span>
                 <span class="video-cell__text">
@@ -139,9 +139,9 @@
               </span>
             </td>
             {#if context}
-              <td>{video.clientName}<span class="table__sub">{video.projectName}</span></td>
+              <td class="cell-context">{video.clientName}<span class="table__sub">{video.projectName}</span></td>
             {/if}
-            <td>
+            <td class="cell-version">
               {#if video.lastVersion}
                 <span class="version-cell">
                   <span class="mono">V{video.lastVersion}</span>
@@ -152,8 +152,8 @@
                 <span class="muted">—</span>
               {/if}
             </td>
-            <td><span class="tags">{#each video.tags as tag (tag)}<span class="tag">{tag}</span>{/each}</span></td>
-            <td class="muted">{formatDate(video.lastActivityAt)}</td>
+            <td class="cell-tags">{#if video.tags.length > 0}<span class="tags">{#each video.tags as tag (tag)}<span class="tag">{tag}</span>{/each}</span>{/if}</td>
+            <td class="muted cell-date">{formatDate(video.lastActivityAt)}</td>
           </tr>
         {/each}
       </tbody>
@@ -223,19 +223,47 @@
     gap: 8px;
   }
 
-  /* Téléphone : la vidéo et sa version. */
+  /* Phone: each video is a card, nothing cut (audit UI-001). The title on the
+     first line, then client and project, version and status, tags and date. */
   @media (max-width: 600px) {
-    .videos-table th:nth-last-child(1),
-    .videos-table td:nth-last-child(1),
-    .videos-table th:nth-last-child(2),
-    .videos-table td:nth-last-child(2),
-    .videos-table--context th:nth-last-child(4),
-    .videos-table--context td:nth-last-child(4) {
+    .cell-video {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .cell-context,
+    .cell-version {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+
+    .cell-context {
+      font-size: 13px;
+    }
+
+    .cell-context .table__sub {
+      display: inline;
+    }
+
+    .cell-context .table__sub::before {
+      content: ' · ';
+    }
+
+    .version-cell {
+      flex-wrap: wrap;
+    }
+
+    .cell-tags:empty {
       display: none;
     }
 
+    .cell-date {
+      margin-left: auto;
+      font-size: 12px;
+    }
+
     .video-cell__thumb {
-      display: none;
+      width: 64px;
     }
   }
 </style>

@@ -27,6 +27,10 @@
   let showArchived = $state(false);
   let mode = $state(readViewMode('videos'));
 
+  // Phone (audit UX-002): the filters fold behind one button, with the number in use.
+  let filtersOpen = $state(false);
+  const activeFilters = $derived([clientId, projectId, tag, status, from || to, showArchived].filter(Boolean).length);
+
   const clientProjects = $derived(clientId ? projects.filter((p) => String(p.clientId) === clientId) : projects);
   const visible = $derived(videos ?? []);
 
@@ -77,6 +81,16 @@
     <label class="visually-hidden" for="videos-search">Rechercher une vidéo</label>
     <input id="videos-search" type="search" placeholder="Titre, n°, client, projet, tag…" bind:value={query} />
   </div>
+  <button
+    class="btn filters-toggle"
+    type="button"
+    aria-expanded={filtersOpen}
+    aria-controls="videos-filters"
+    onclick={() => (filtersOpen = !filtersOpen)}
+  >
+    Filtres{activeFilters > 0 ? ` (${activeFilters})` : ''}
+  </button>
+  <div class={['filters', { 'filters--open': filtersOpen }]} id="videos-filters">
   <label class="visually-hidden" for="videos-client">Client</label>
   <Combobox
     id="videos-client"
@@ -102,6 +116,7 @@
   </select>
   <DateFilter id="videos-date" bind:from bind:to />
   <label class="check"><input type="checkbox" bind:checked={showArchived} /> Archivées</label>
+  </div>
   <ViewToggle bind:mode list="videos" />
 </div>
 
@@ -117,3 +132,33 @@
 {:else}
   <VideoCollection videos={visible} {mode} onChanged={() => refresh++} />
 {/if}
+
+<style>
+  /* Computer: the filters sit in the toolbar. */
+  .filters {
+    display: contents;
+  }
+
+  .filters-toggle {
+    display: none;
+  }
+
+  /* Phone and narrow tablet: one button, the first video stays in view (audit UX-002). */
+  @media (max-width: 900px) {
+    .filters-toggle {
+      display: inline-flex;
+    }
+
+    .filters {
+      display: none;
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .filters--open {
+      display: flex;
+    }
+  }
+</style>

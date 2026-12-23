@@ -350,6 +350,7 @@ final class App
         $r->post('#^/api/admin/videos$#', fn (Request $q) => $videos()->create($q));
         $r->get('#^/api/admin/videos/(?<id>[0-9]+)/archive$#', fn (Request $q, array $p) => $videos()->archivePlan($id($p)));
         $r->post('#^/api/admin/videos/(?<id>[0-9]+)/archive$#', fn (Request $q, array $p) => $videos()->archive($id($p)));
+        $r->post('#^/api/admin/videos/(?<id>[0-9]+)/keep$#', fn (Request $q, array $p) => $videos()->keep($id($p)));
         $r->get('#^/api/admin/videos/(?<id>[0-9]+)$#', fn (Request $q, array $p) => $videos()->show($id($p)));
         $r->patch('#^/api/admin/videos/(?<id>[0-9]+)$#', fn (Request $q, array $p) => $videos()->update($id($p), $q));
         $r->delete('#^/api/admin/videos/(?<id>[0-9]+)$#', fn (Request $q, array $p) => $videos()->delete($id($p)));

@@ -4,7 +4,7 @@ Les nouveautés de chaque version de belprise. Les numéros suivent [SemVer](htt
 
 ## 3.3.1 — en préparation
 
-Corrections de sécurité, à la suite d'un audit.
+Corrections à la suite d'un audit de sécurité et de qualité.
 
 - **Double authentification** : les codes faux sont désormais comptés par compte. Se reconnecter avec le mot de passe ne remet plus le compteur à zéro : le délai entre deux essais grandit jusqu'à 15 minutes, pour le super-administrateur comme pour les comptes des organisations. Un utilisateur qui se trompe une ou deux fois n'attend qu'une ou deux secondes.
 - **Sessions** : reconnexion demandée au bout de 7 jours, même en cas d'activité (12 h pour le super-administrateur).
@@ -12,7 +12,15 @@ Corrections de sécurité, à la suite d'un audit.
 - **Mots de passe des liens et des transferts** : 8 caractères au moins pour les nouveaux (4 auparavant) ; ceux déjà posés restent valables.
 - **HSTS** : l'assistant d'installation propose de l'activer quand l'adresse est en https.
 - **Mise à jour** : `update.php` compare l'empreinte SHA-256 de l'archive (fichier `.sha256` placé à côté, ou `--sha256=`) et refuse une archive altérée avant toute modification.
-- **Installation** : rien à faire, la base ne change pas. Les sessions ouvertes avant la mise à jour comptent leurs 7 jours à partir de la mise à jour. Sur une installation existante en https, vérifiez que la configuration contient `'hsts' => true`.
+- **Archivage automatique avec préavis** : 7 jours avant d'archiver une vidéo validée inactive depuis 6 mois, l'administrateur reçoit un e-mail qui la liste. La fiche de la vidéo affiche la date prévue et un bouton « Conserver » qui la garde telle quelle 6 mois de plus.
+- **Version de lecture** : « Générer la version de lecture » ne supprime plus l'ancienne avant que la nouvelle soit prête. Si l'encodage échoue ou si la page est fermée, les clients continuent de lire l'ancienne.
+- **Copie de la base avant chaque mise à jour du schéma** (`data/avant-migration-<n>.sqlite`, les 3 dernières gardées), y compris avec Docker.
+- **Tableau de bord** : la dernière activité tient en un seul flux (vidéos et transferts, avec client et projet) au lieu de trois colonnes qui répétaient les mêmes événements. Sans quota, la tuile Stockage affiche le volume utilisé au lieu de « < 1 % ».
+- **Révisions** : la recherche trouve aussi les révisions anciennes (elle s'arrêtait aux 500 plus récentes) ; un message prévient quand la liste est limitée.
+- **Téléphone** : la liste des vidéos et celle des organisations s'affichent en cartes, sans texte coupé ; les filtres des vidéos se replient derrière « Filtres » et la zone de dépôt laisse place au bouton d'import ; les onglets des Réglages tiennent dans l'écran ; dans la revue du client, « Valider » et « Télécharger » viennent après le lecteur ; l'en-tête du super-administrateur ne déborde plus.
+- **Accessibilité** : les marqueurs de révision ont une zone cliquable de 24 px ; la page Documentation du site n'a plus de cases à cocher sans libellé et ses blocs de code s'atteignent au clavier.
+- **Documentation** : les commandes du guide d'installation donnent le numéro de la dernière version (elles citaient la 3.0.0).
+- **Installation** : rien à faire, la base se met à jour toute seule. Les vidéos déjà en retard d'archivage reçoivent d'abord un préavis et ne sont archivées que 7 jours plus tard. Les sessions ouvertes avant la mise à jour comptent leurs 7 jours à partir de la mise à jour. Sur une installation existante en https, vérifiez que la configuration contient `'hsts' => true`.
 
 ## 3.3.0 — 23 décembre 2026
 

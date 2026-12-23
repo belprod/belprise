@@ -145,4 +145,48 @@ final class MigratorTest extends TestCase
         self::assertSame('0', (string) $db->query('SELECT COUNT(*) FROM organizations')->fetchColumn());
         self::assertSame('0', (string) $db->query('SELECT COUNT(*) FROM users')->fetchColumn());
     }
+
+    /** Audit MNT-001: a database in use is copied before a migration; a new one is not. */
+    public function testADatabaseInUseIsCopiedBeforeEachMigration(): void
+    {
+        $all = (new Migrator(new \PDO('sqlite::memory:'), self::MIGRATIONS))->available();
+        $old = $this->tmp . '/old-migrations';
+        mkdir($old);
+        foreach (array_slice($all, 0, -1, true) as $file) {
+            copy($file, $old . '/' . basename($file));
+        }
+        $file = $this->tmp . '/belprise.sqlite';
+        $db = Database::open($file, $old);
+        self::assertSame([], glob($this->tmp . '/avant-migration-*') ?: [], 'a new database: no copy');
+        $org = (new Organizations($db))->create('belprod');
+        unset($db);
+
+        Database::open($file, self::MIGRATIONS);
+        $previous = array_key_last($all) - 1;
+        $copy = $this->tmp . '/avant-migration-' . $previous . '.sqlite';
+        self::assertFileExists($copy);
+        $saved = new \PDO('sqlite:' . $copy);
+        self::assertSame($previous, (int) $saved->query('PRAGMA user_version')->fetchColumn(), 'the schema before the migration');
+        self::assertSame('belprod', $saved->query('SELECT name FROM organizations WHERE id = ' . $org)->fetchColumn());
+
+        Database::open($file, self::MIGRATIONS);
+        self::assertCount(1, glob($this->tmp . '/avant-migration-*') ?: [], 'nothing to migrate: no new copy');
+
+        // Only the 3 latest copies are kept.
+        foreach ([1, 2, 3] as $n) {
+            touch($this->tmp . '/avant-migration-' . ($previous - $n) . '.sqlite', time() - 1000 * $n);
+        }
+        $db = new \PDO('sqlite:' . $file);
+        $db->exec('PRAGMA user_version = ' . $previous);
+        unset($db);
+        unlink($copy);
+        try {
+            Database::open($file, self::MIGRATIONS); // the last migration runs again on its own result
+        } catch (\PDOException) {
+            // Expected for a migration that is not idempotent: the copy is made before.
+        }
+        $left = array_map('basename', glob($this->tmp . '/avant-migration-*') ?: []);
+        sort($left);
+        self::assertSame(['avant-migration-' . ($previous - 2) . '.sqlite', 'avant-migration-' . ($previous - 1) . '.sqlite', 'avant-migration-' . $previous . '.sqlite'], $left);
+    }
 }

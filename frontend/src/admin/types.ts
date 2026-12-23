@@ -54,6 +54,8 @@ export interface Video {
   archived: boolean;
   /** Revisions closed (§5.5): the client only watches */
   reviewsClosed: boolean;
+  /** Automatic archiving announced for this date (§5.13, 3.3.1); only on the video's page */
+  autoArchiveAt?: string | null;
   parentArchived: boolean;
   /** Status of the latest published version */
   status: VersionStatus | null;

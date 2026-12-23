@@ -328,6 +328,24 @@ final class CommentsTest extends AppTestCase
         self::assertTrue($this->api('GET', '/api/admin/versions/' . $this->version['id'] . '/comments')['comments'][0]['deleted']);
     }
 
+    /** Audit BUG-005: the text search looks beyond the 500 most recent revisions. */
+    public function testTheSearchFindsAnOldRevisionBeyondTheLimit(): void
+    {
+        $db = $this->db();
+        $insert = $db->prepare("INSERT INTO comments (version_id, author_name, frame_in, body, created_at) VALUES (?, 'Claire', 10, ?, datetime('now', ?))");
+        $insert->execute([$this->version['id'], 'Le plan du phare, plus tôt', '-2 years']);
+        $db->exec('BEGIN');
+        for ($i = 0; $i < 700; $i++) {
+            $insert->execute([$this->version['id'], 'Révision ' . $i, '-' . $i . ' minutes']);
+        }
+        $db->exec('COMMIT');
+
+        self::assertCount(500, $this->api('GET', '/api/admin/feedback?status=all'), 'the list stops at 500');
+        $found = $this->api('GET', '/api/admin/feedback?status=all&q=' . rawurlencode('PHARE, plus tot'));
+        self::assertSame(['Le plan du phare, plus tôt'], array_column($found, 'text'));
+        self::assertCount(500, $this->api('GET', '/api/admin/feedback?status=all&q=revision'), 'the 500 newest matches');
+    }
+
     public function testFeedbackListsUnreadClientCommentsUntilTheVersionIsOpened(): void
     {
         $comment = $this->comment(['frameIn' => 20, 'frameOut' => 30]);

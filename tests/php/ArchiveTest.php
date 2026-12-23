@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Belprise\Tests;
 
+use Belprise\Lifecycle\Notices;
 use Belprise\Media\AutoArchiver;
 use Belprise\Storage;
 use Belprise\Tests\Support\AppTestCase;
@@ -142,40 +143,93 @@ final class ArchiveTest extends AppTestCase
         ])->status);
     }
 
-    public function testValidatedVideosIdleForSixMonthsAreArchivedAutomatically(): void
+    private function autoArchiver(): AutoArchiver
+    {
+        return new AutoArchiver($this->db(), new Storage($this->tmp . '/data'), new Notices($this->db(), $this->outbox, 'https://app.example.test'));
+    }
+
+    public function testValidatedVideosIdleForSixMonthsAreArchivedAutomaticallySevenDaysAfterANotice(): void
     {
         $version = $this->addVersion('approved');
         $this->addVersion('to_review');
         $this->api('PATCH', '/api/admin/versions/' . $version['id'], ['status' => 'approved']);
         $db = $this->db();
-        $archiver = new AutoArchiver($db, new Storage($this->tmp . '/data'));
+        $archiver = $this->autoArchiver();
         $videoId = (int) $this->fixture['video']['id'];
 
         // V2 "À valider" is the latest published: the video is not validated.
-        self::assertSame([], $archiver->candidates(new DateTimeImmutable('+1 year')));
+        self::assertSame([], $archiver->toNotify(new DateTimeImmutable('+1 year')));
         $db->exec("UPDATE versions SET is_published = 0, status = 'in_progress' WHERE number = 2");
 
         // Validated, but active recently.
-        self::assertSame([], $archiver->candidates(new DateTimeImmutable('+5 months')));
-        $in7Months = new DateTimeImmutable('+7 months');
-        self::assertSame([$videoId], array_map('intval', array_column($archiver->candidates($in7Months), 'id')));
+        self::assertSame([], $archiver->toNotify(new DateTimeImmutable('+5 months')));
+        $j0 = new DateTimeImmutable('+7 months');
+        self::assertSame([$videoId], array_map('intval', array_column($archiver->toNotify($j0), 'id')));
+        self::assertSame([], $archiver->candidates($j0), 'never without a notice (3.3.1)');
 
         // A new revision restarts the clock.
         $db->exec("INSERT INTO activity (organization_id, client_id, project_id, video_id, type, created_at)
                    SELECT 1, p.client_id, p.id, v.id, 'revision', datetime('now', '+3 months') FROM videos v JOIN projects p ON p.id = v.project_id");
-        self::assertSame([], $archiver->candidates($in7Months));
-        $in10Months = new DateTimeImmutable('+10 months');
+        self::assertSame([], $archiver->toNotify($j0));
+        $j0 = new DateTimeImmutable('+10 months');
 
-        // Dry run: nothing changes.
-        $dry = $archiver->run($in10Months, true);
-        self::assertSame(1, $dry[0]['plan']['keep']['number']);
+        // Dry run: nothing is sent or changed.
+        $this->outbox->messages = [];
+        $dry = $archiver->run($j0, true);
+        self::assertSame([[$videoId], []], [array_map('intval', array_column($dry['notified'], 'id')), $dry['archived']]);
+        self::assertSame([], $this->outbox->messages);
+        self::assertNull($db->query("SELECT archive_notice_at FROM videos WHERE id = {$videoId}")->fetchColumn());
+
+        // J0: one notice to the administrator, nothing archived.
+        $run = $archiver->run($j0, false);
+        self::assertSame([], $run['archived']);
+        self::assertCount(1, $this->outbox->messages);
+        $notice = $this->outbox->messages[0];
+        self::assertSame([self::ADMIN_EMAIL, 'Belprise : une vidéo sera archivée dans 7 jours'], [$notice->to, $notice->subject]);
+        self::assertStringContainsString('https://app.example.test/admin/videos/' . $videoId, $notice->text);
+        self::assertStringContainsString('« Conserver »', $notice->text);
+        self::assertSame('Préavis d’archivage automatique', $db->query('SELECT action FROM audit_log ORDER BY id DESC')->fetchColumn());
+        self::assertNotNull($this->api('GET', '/api/admin/videos/' . $videoId)['autoArchiveAt']);
+
+        // J+6: still there, no second e-mail.
+        $run = $archiver->run($j0->modify('+6 days'), false);
+        self::assertSame([[], []], [$run['notified'], $run['archived']]);
+        self::assertCount(1, $this->outbox->messages);
         self::assertSame('2', (string) $db->query('SELECT COUNT(*) FROM versions')->fetchColumn());
 
-        $archiver->run($in10Months, false);
+        // J+7: archived.
+        $run = $archiver->run($j0->modify('+7 days'), false);
+        self::assertCount(1, $run['archived']);
         self::assertNotNull($db->query("SELECT archived_at FROM videos WHERE id = {$videoId}")->fetchColumn());
         self::assertSame('1', (string) $db->query('SELECT COUNT(*) FROM versions')->fetchColumn());
         self::assertSame('Archivage automatique', $db->query('SELECT actor FROM audit_log ORDER BY id DESC')->fetchColumn());
-        self::assertSame([], $archiver->candidates($in10Months), 'archived once');
+        self::assertSame([], $archiver->candidates($j0->modify('+1 year')), 'archived once');
+    }
+
+    public function testConserverPushesTheAutomaticArchivingBackSixMonths(): void
+    {
+        $this->addVersion('approved');
+        $db = $this->db();
+        $archiver = $this->autoArchiver();
+        $videoId = (int) $this->fixture['video']['id'];
+        $j0 = new DateTimeImmutable('+7 months');
+        $archiver->run($j0, false);
+        self::assertNotNull($archiver->scheduledFor($videoId));
+
+        // « Conserver » at J+3: no archiving at J+7, nor 6 months minus a day later.
+        $archiver->keep($videoId, 'Jules', 1, $j0->modify('+3 days'));
+        self::assertNull($archiver->scheduledFor($videoId));
+        self::assertSame([], $archiver->run($j0->modify('+7 days'), false)['archived']);
+        self::assertSame([], $archiver->toNotify($j0->modify('+3 days')->modify('+6 months')->modify('-8 days')));
+        self::assertSame('Archivage automatique repoussé', $db->query('SELECT action FROM audit_log ORDER BY id DESC')->fetchColumn());
+        // Then a new notice comes, 7 days before the new date.
+        self::assertCount(1, $archiver->toNotify($j0->modify('+3 days')->modify('+6 months')->modify('-6 days')));
+
+        // Through the API (Éditeur or Administrateur): the announced date goes.
+        $db->exec("UPDATE activity SET created_at = datetime('now', '-7 months')");
+        $db->exec("UPDATE videos SET created_at = datetime('now', '-7 months'), archive_kept_at = NULL, archive_notice_at = datetime('now', '-1 day')");
+        self::assertNotNull($this->api('GET', '/api/admin/videos/' . $videoId)['autoArchiveAt']);
+        self::assertNull($this->api('POST', '/api/admin/videos/' . $videoId . '/keep')['autoArchiveAt']);
     }
 
     /** @return array<string, mixed> */

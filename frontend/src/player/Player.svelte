@@ -941,11 +941,23 @@
     box-shadow: var(--focus-ring);
   }
 
+  /* A 24 px hit area around each marker, the dot unchanged (WCAG 2.5.8, audit A11Y-002). */
+  .marker::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 24px);
+    height: 24px;
+    transform: translate(-50%, -50%);
+  }
+
   /* Touch screens: an invisible 44 px hit area around each marker. */
   @media (pointer: coarse) {
     .marker::before {
       content: '';
       position: absolute;
+      top: auto;
       bottom: -4px;
       left: 50%;
       width: max(100%, var(--hit));

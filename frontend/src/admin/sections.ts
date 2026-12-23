@@ -20,6 +20,8 @@ export interface Section {
   path: string;
   /** Menu label */
   label: string;
+  /** Shorter label of a settings tab on a phone */
+  shortLabel?: string;
   /** Monospace label above the title */
   eyebrow: string;
   title: string;
@@ -54,6 +56,7 @@ export const SECTIONS: readonly Section[] = [
     id: 'download-page',
     path: `${ADMIN_BASE}/download-page`,
     label: 'Page de téléchargement',
+    shortLabel: 'Téléchargement',
     eyebrow: 'Réglages',
     title: 'Page de téléchargement',
     resource: false,

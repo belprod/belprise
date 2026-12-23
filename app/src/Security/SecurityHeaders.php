@@ -14,7 +14,7 @@ final class SecurityHeaders
 {
     public const ROBOTS = 'noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai';
 
-    public const PERMISSIONS_POLICY = 'accelerometer=(), autoplay=(self), browsing-topics=(), camera=(), '
+    public const PERMISSIONS_POLICY = 'accelerometer=(), autoplay=(self), camera=(), '
         . 'display-capture=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), '
         . 'microphone=(), midi=(), payment=(), picture-in-picture=(self), publickey-credentials-get=(), '
         . 'screen-wake-lock=(), usb=(), xr-spatial-tracking=()';

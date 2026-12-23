@@ -163,8 +163,7 @@ final class PilotageTest extends AppTestCase
         self::assertSame(2, $this->api('GET', '/api/admin/unread')['unread']);
         $recent = $stats['recent']['videos'][0];
         self::assertSame([$video['id'], '2 révisions de Claire Martin · V1 publiée · V1 importée', $version['id']], [$recent['id'], $recent['summary'], $recent['versionId']]);
-        self::assertSame($video['title'] . ' : 2 révisions de Claire Martin · V1 publiée', $stats['recent']['projects'][0]['summary']);
-        self::assertSame($stats['recent']['projects'][0]['summary'], $stats['recent']['clients'][0]['summary']);
+        self::assertSame(['transfers', 'videos'], array_keys($stats['recent']), 'one feed, no repetition by project and client (audit UX-004)');
 
         // A status change by the team is told too; archived videos leave the dashboard.
         $this->api('PATCH', '/api/admin/versions/' . $version['id'], ['status' => 'approved']);

@@ -376,7 +376,7 @@ final class ServerEncoder
             }
         }
         $store = new HlsStore($this->db, $this->storage);
-        $store->clear($version);
+        $store->discardStaging($version);
         $store->storeFile($version, $dir . '/playlist-0.mp4', HlsStore::DIR . '/playlist-0.mp4');
         $store->publish($version, [
             'master.m3u8' => (string) file_get_contents($dir . '/master.m3u8'),

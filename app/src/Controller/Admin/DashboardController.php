@@ -17,7 +17,8 @@ final class DashboardController
 {
     /** Events told for an item: those of the week before its latest one. */
     private const WINDOW = 7 * 86400;
-    private const RECENT = ['video' => 8, 'project' => 6, 'client' => 6];
+    /** One feed (audit UX-004): the videos, each with its client and project. */
+    private const RECENT = ['video' => 12];
 
     public function __construct(private readonly Services $services)
     {
@@ -48,8 +49,6 @@ final class DashboardController
             'recent' => [
                 'transfers' => $this->recentTransfers(),
                 'videos' => $this->recentVideos(),
-                'projects' => $this->recent('project'),
-                'clients' => $this->recent('client'),
             ],
         ]);
     }
@@ -112,40 +111,6 @@ final class DashboardController
                 'at' => Dates::toIso($at),
                 // Revisions open the review of the version concerned.
                 'versionId' => isset($events[0]['version_id']) ? (int) $events[0]['version_id'] : null,
-            ];
-        }
-
-        return $out;
-    }
-
-    /**
-     * Projects or clients: the line tells what happened to their latest video.
-     *
-     * @param 'project'|'client' $level
-     * @return list<array<string, mixed>>
-     */
-    private function recent(string $level): array
-    {
-        $out = [];
-        foreach ($this->services->activity()->latest($level, self::RECENT[$level]) as ['id' => $id, 'at' => $at]) {
-            $row = $level === 'project' ? $this->services->projects()->find($id) : $this->services->clients()->find($id);
-            if ($row === null) {
-                continue;
-            }
-            $events = $this->services->activity()->events($level, $id, self::since($at));
-            $latestVideo = (int) ($events[0]['video_id'] ?? 0);
-            $videoEvents = array_values(array_filter($events, static fn (array $e) => (int) $e['video_id'] === $latestVideo));
-            $others = count(array_unique(array_column($events, 'video_id'))) - 1;
-            $summary = ($events[0]['video_title'] ?? '') . ' : ' . ActivitySummary::line($videoEvents, 2);
-            if ($others > 0) {
-                $summary .= ' · ' . $others . ' autre' . ($others > 1 ? 's vidéos' : ' vidéo');
-            }
-            $out[] = [
-                'id' => $id,
-                'name' => $row['name'],
-                'context' => $level === 'project' ? $row['client_name'] : null,
-                'summary' => $summary,
-                'at' => Dates::toIso($at),
             ];
         }
 

@@ -68,8 +68,12 @@ if ($config->demo) {
     exit(0);
 }
 
-// 1. Automatic archiving (6 months without a new version or revision).
-$archived = (new AutoArchiver($db, $storage))->run($now, $dryRun);
+// 1. Automatic archiving (6 months without a new version or revision), after a notice 7 days before.
+$notices = new Notices($db, new NativeMailer($config->mailFrom), $config->appUrl);
+['notified' => $notified, 'archived' => $archived] = (new AutoArchiver($db, $storage, $notices))->run($now, $dryRun);
+foreach ($notified as $video) {
+    printf("%sPréavis d'archivage : n° %d %s (organisation %d), archivage dans %d jours\n", $prefix, $video['number'], $video['title'], $video['organization_id'], AutoArchiver::NOTICE_DAYS);
+}
 foreach ($archived as ['video' => $video, 'plan' => $plan]) {
     printf(
         "%sArchivage : n° %d %s (organisation du client %d) — V%d gardée, %d version(s) et %d révision(s) supprimées, %.1f Mo libérés\n",
@@ -86,7 +90,6 @@ foreach ($archived as ['video' => $video, 'plan' => $plan]) {
 echo $prefix . count($archived) . " vidéo(s) archivée(s).\n";
 
 // 2. Downgrades (reminders J-7 / J-1, purge at J+30) and deletions of organizations (same rhythm).
-$notices = new Notices($db, new NativeMailer($config->mailFrom), $config->appUrl);
 $events = array_merge(
     (new Downgrade($db, $storage, $notices))->run($now, $dryRun),
     (new OrganizationDeletion($db, $storage, $notices))->run($now, $dryRun),

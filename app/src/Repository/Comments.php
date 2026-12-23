@@ -12,6 +12,9 @@ use PDO;
  */
 final class Comments
 {
+    /** Most comments shown by « Révisions » and its search. */
+    public const SEARCH_LIMIT = 500;
+
     public const MAX_LENGTH = 5000;
 
     private const SELECT = 'SELECT c.*, ve.video_id, ve.number AS version_number, ve.status AS version_status,
@@ -113,13 +116,16 @@ final class Comments
 
     /**
      * Client comments and replies for "Révisions" and the search
-     * (§5.7). Text search is done by the caller.
+     * (§5.7). The text search is done by $match (accents ignored), on
+     * every comment that passes the filters, newest first, until $limit
+     * rows are found: an old comment stays findable (audit BUG-005).
      *
      * @param array{status?: string, client?: int|null, project?: int|null, tag?: string|null,
      *              from?: string|null, to?: string|null} $filters dates in UTC
+     * @param (\Closure(array<string, mixed>): bool)|null $match
      * @return list<array<string, mixed>>
      */
-    public function search(array $filters, int $limit = 500): array
+    public function search(array $filters, int $limit = self::SEARCH_LIMIT, ?\Closure $match = null): array
     {
         $where = ['c.is_admin = 0', 'c.deleted_at IS NULL'];
         if ($this->org !== null) {
@@ -171,11 +177,25 @@ final class Comments
              LEFT JOIN comments p ON p.id = c.parent_id
              WHERE ' . implode(' AND ', $where) . '
              ORDER BY c.created_at DESC, c.id DESC
-             LIMIT ' . $limit
+             LIMIT :limit OFFSET :offset'
         );
-        $stmt->execute($params);
-
-        return $stmt->fetchAll();
+        $found = [];
+        $batch = $match === null ? $limit : 1000;
+        for ($offset = 0; ; $offset += $batch) {
+            $stmt->execute($params + ['limit' => $batch, 'offset' => $offset]);
+            $rows = $stmt->fetchAll();
+            foreach ($rows as $row) {
+                if ($match === null || $match($row)) {
+                    $found[] = $row;
+                    if (count($found) >= $limit) {
+                        return $found;
+                    }
+                }
+            }
+            if (count($rows) < $batch) {
+                return $found;
+            }
+        }
     }
 
     /**

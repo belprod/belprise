@@ -112,6 +112,11 @@ final class CommentsController
         $status = $request->queryString('status') ?? 'todo';
         $from = self::date($request->queryString('from'));
         $to = self::date($request->queryString('to'));
+        $query = (string) $request->queryString('q');
+        $match = trim($query) === '' ? null : static fn (array $row): bool => Text::contains(
+            implode(' ', [$row['body'], $row['author_name'], $row['video_title'], $row['video_number'], $row['client_name'], $row['project_name'], $row['tag_names']]),
+            $query,
+        );
         $rows = $this->services->comments()->search([
             'status' => in_array($status, ['unread', 'todo', 'done', 'refused', 'all'], true) ? $status : 'todo',
             'client' => self::id($request->queryString('client')),
@@ -119,14 +124,7 @@ final class CommentsController
             'tag' => ($tag = trim((string) $request->queryString('tag'))) === '' ? null : $tag,
             'from' => $from === null ? null : Dates::localDayStart($from),
             'to' => $to === null ? null : Dates::localDateToExpiry($to),
-        ]);
-        $query = (string) $request->queryString('q');
-        if (trim($query) !== '') {
-            $rows = array_values(array_filter($rows, static fn (array $row): bool => Text::contains(
-                implode(' ', [$row['body'], $row['author_name'], $row['video_title'], $row['video_number'], $row['client_name'], $row['project_name'], $row['tag_names']]),
-                $query,
-            )));
-        }
+        ], Comments::SEARCH_LIMIT, $match);
 
         return Response::json(array_map(static function (array $row): array {
             $num = (int) $row['fps_num'];

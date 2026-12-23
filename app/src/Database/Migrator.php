@@ -18,6 +18,8 @@ use PDO;
 final class Migrator
 {
     public const FOREIGN_KEYS_OFF = '-- belprise:foreign-keys-off';
+    public const BACKUP_PREFIX = 'avant-migration-';
+    public const BACKUPS_KEPT = 3;
 
     public function __construct(
         private readonly PDO $db,
@@ -49,6 +51,52 @@ final class Migrator
         ksort($files);
 
         return $files;
+    }
+
+    /** Migrations not applied yet. */
+    public function hasPending(): bool
+    {
+        $available = $this->available();
+
+        return $available !== [] && $this->currentVersion() < array_key_last($available);
+    }
+
+    /**
+     * Before migrating a database already in use: a consistent copy,
+     * data/avant-migration-{schema}.sqlite, so a faulty migration can be
+     * undone whatever the way of updating (Docker included). The 3 latest
+     * copies are kept. Returns the copy made, or null.
+     */
+    public function backup(string $dir): ?string
+    {
+        $current = $this->currentVersion();
+        if ($current === 0 || !$this->hasPending()) {
+            return null; // new database, or nothing to do
+        }
+        $lock = fopen($dir . '/.migration.lock', 'c');
+        if ($lock === false) {
+            return null;
+        }
+        try {
+            flock($lock, LOCK_EX); // a parallel request waits, then finds the copy made
+            $file = $dir . '/' . self::BACKUP_PREFIX . $current . '.sqlite';
+            if (is_file($file) || !$this->hasPending()) {
+                return null;
+            }
+            $this->db->exec('VACUUM INTO ' . $this->db->quote($file . '.part'));
+            rename($file . '.part', $file);
+            @chmod($file, 0600);
+            $copies = glob($dir . '/' . self::BACKUP_PREFIX . '*.sqlite') ?: [];
+            usort($copies, static fn (string $a, string $b) => filemtime($b) <=> filemtime($a) ?: strcmp($b, $a));
+            foreach (array_slice($copies, self::BACKUPS_KEPT) as $old) {
+                @unlink($old);
+            }
+
+            return $file;
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
     }
 
     /**

@@ -7,7 +7,7 @@ ErrorDocument 404 /404.html
     Header always set Referrer-Policy "no-referrer"
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "DENY"
-    Header always set Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=(), browsing-topics=()"
+    Header always set Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()"
     Header always set Cross-Origin-Opener-Policy "same-origin"
     # Uncomment once HTTPS is in place:
     # Header always set Strict-Transport-Security "max-age=31536000"

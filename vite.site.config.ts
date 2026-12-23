@@ -68,10 +68,15 @@ export function markdown(source: string, toc?: { level: number; id: string; text
         const external = /^https?:/.test(target);
         return `<a href="${target}"${external ? ' rel="noopener noreferrer"' : ''}>${this.parser.parseInline(tokens)}</a>`;
       },
+      // Lists to tick off: a drawn box, not a form field without a label (audit A11Y-003).
+      checkbox({ checked }: Tokens.Checkbox) {
+        return `<span class="task" aria-hidden="true">${checked ? '☑' : '☐'}</span> `;
+      },
     },
   });
 
-  return marked.parse(source, { async: false }) as string;
+  // Code blocks scroll sideways: reachable with the keyboard (audit A11Y-003).
+  return (marked.parse(source, { async: false }) as string).replace(/<pre>/g, '<pre tabindex="0">');
 }
 
 function belprisePages(): Plugin {
@@ -86,7 +91,13 @@ function belprisePages(): Plugin {
       const latest = latestDownload(list);
       const toc: { level: number; id: string; text: string }[] = [];
       // The guide without its own title (the page has one).
-      const guide = markdown(read('DEPLOIEMENT.md').replace(/^# .+\n/, ''), toc);
+      // « belprise-x.y.z » in the guide's commands becomes the version to download (audit BUG-004).
+      const guide = markdown(
+        read('DEPLOIEMENT.md')
+          .replace(/^# .+\n/, '')
+          .replaceAll('belprise-x.y.z', `belprise-${latest?.version ?? 'x.y.z'}`),
+        toc,
+      );
       const tocHtml = toc
         .filter((t) => t.level === 2)
         .map((t) => `<li><a href="#${t.id}">${t.text}</a></li>`)

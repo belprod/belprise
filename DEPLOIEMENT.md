@@ -28,7 +28,7 @@ Pour prouver que vous avez la main sur le serveur, il demande un **code de déve
 **L'archive** `belprise-{version}.zip` contient :
 
 ```
-belprise-3.0.0/
+belprise-x.y.z/
 ├── app/       code PHP, hors de la racine web
 ├── public/    racine web de l'application
 ├── data/      vide : base SQLite, vidéos, sessions (hors de la racine web)
@@ -55,12 +55,12 @@ La redirection de `http://` vers `https://` est faite par `public/.htaccess` : l
 
 ### 1.2 Déposer les fichiers
 
-Avec le **Gestionnaire de fichiers** : déposez l'archive dans votre dossier personnel, faites « Extract », puis renommez `belprise-3.0.0` en `belprise`. Ou dans **Avancé → Terminal** :
+Avec le **Gestionnaire de fichiers** : déposez l'archive dans votre dossier personnel, faites « Extract », puis renommez `belprise-x.y.z` en `belprise`. Ou dans **Avancé → Terminal** :
 
 ```sh
 cd ~
-unzip -q belprise-3.0.0.zip
-mkdir -p belprise && cp -a belprise-3.0.0/. belprise/ && rm -rf belprise-3.0.0
+unzip -q belprise-x.y.z.zip
+mkdir -p belprise && cp -a belprise-x.y.z/. belprise/ && rm -rf belprise-x.y.z
 chmod 700 belprise/data
 ```
 
@@ -191,7 +191,7 @@ sudo apt install apache2 libapache2-mod-php php-sqlite3 php-mbstring unzip
 sudo apt install ffmpeg                       # facultatif : encodage sur le serveur
 sudo a2enmod rewrite headers
 
-sudo unzip -q belprise-3.0.0.zip -d /var/www && sudo mv /var/www/belprise-3.0.0 /var/www/belprise
+sudo unzip -q belprise-x.y.z.zip -d /var/www && sudo mv /var/www/belprise-x.y.z /var/www/belprise
 sudo chown -R www-data:www-data /var/www/belprise/data && sudo chmod 770 /var/www/belprise/data
 sudo chown www-data /var/www/belprise/app      # l'assistant y écrit app/config.php (reprendre root:root ensuite)
 
@@ -270,7 +270,7 @@ Les transferts (3.1) envoient des fichiers de toute taille, jusqu'à plusieurs d
 
 ```sh
 cd ~/belprise
-php app/bin/update.php ~/belprise-3.0.1.zip          # --check : vérifie l'archive sans rien modifier
+php app/bin/update.php ~/belprise-x.y.z.zip          # --check : vérifie l'archive sans rien modifier
 ```
 
 Téléchargez aussi le fichier `belprise-x.y.z.zip.sha256` (page Télécharger) et placez-le à côté de l'archive : la commande compare l'empreinte et refuse une archive altérée ou incomplète avant toute modification. À défaut, donnez l'empreinte avec `--sha256=<empreinte>` ; sans l'une ni l'autre, elle prévient seulement que l'empreinte n'a pas été vérifiée.
@@ -282,6 +282,8 @@ La commande :
 4. applique les migrations et contrôle l'environnement avec le nouveau code.
 
 **Au moindre échec, tout est remis comme avant**, base comprise. L'ancien code reste dans `.avant-maj-<version>/` : supprimez ce dossier quand tout va bien. Rechargez ensuite l'administration (Cmd + Maj + R).
+
+**Copie avant migration (3.3.1)** : quelle que soit la façon de mettre à jour (Docker compris), avant de changer le schéma d'une base en service, belprise en fait une copie `data/avant-migration-<n>.sqlite` (les 3 dernières sont gardées). Pour revenir en arrière : arrêtez le service, remettez l'ancien code ou l'ancienne image, puis remplacez `data/belprise.sqlite` par cette copie (en supprimant `belprise.sqlite-wal` et `belprise.sqlite-shm`). Ces copies ne remplacent pas les sauvegardes de `data/`.
 
 > La 3.0 est un nouveau départ : une installation 2.x ne se met pas à jour en 3.0, elle se réinstalle.
 

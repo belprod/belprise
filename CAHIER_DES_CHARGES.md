@@ -2,7 +2,7 @@
 
 > Logiciel de revue vidéo créé par **belprod**, à code source disponible, que chacun installe sur son serveur.
 > Version 3.3 du cahier des charges — 23 décembre 2026 — statut : **livrée** (belprise 3.3.0) ; 3.3.1 en préparation
-> 3.3.1 (corrections de l'audit de sécurité du 23 décembre 2026) : codes de double authentification limités **par compte** ; sessions limitées à 7 jours (12 h pour l'exploitation) ; avis par e-mail quand l'adresse ou le mot de passe d'un compte change ; mots de passe de lien et de transfert de 8 caractères au moins ; HSTS proposé à l'installation ; empreinte de l'archive vérifiée à la mise à jour (§5.14, §6, §7.2). Les limites assumées sont écrites au §6 (« Limites connues »).
+> 3.3.1 (corrections de l'audit du 23 décembre 2026) : codes de double authentification limités **par compte** ; sessions limitées à 7 jours (12 h pour l'exploitation) ; avis par e-mail quand l'adresse ou le mot de passe d'un compte change ; mots de passe de lien et de transfert de 8 caractères au moins ; HSTS proposé à l'installation ; empreinte de l'archive vérifiée à la mise à jour ; **préavis de 7 jours avant l'archivage automatique** ; nouvelle version de lecture mise en place seulement une fois complète ; copie de la base avant migration (§5.7 bis, §5.13, §5.14, §6, §7.2). Les limites assumées sont écrites au §6 (« Limites connues »).
 > 3.3 (produit 3.3.0, publiée le 23 décembre 2026) : **parcours de l'administration simplifié** (client → projet → vidéo → version, vues vignettes, actions groupées, §5.7) ; **clôture des révisions** d'une vidéo (§5.5) ; page vidéo du client qui **tient dans l'écran** (§5.1) ; bibliothèque groupée par projet (§5.3) ; **encodage choisi par chaque utilisateur** quand le serveur le permet (§5.7 bis) ; frein sur les mauvaises clés de lien (§6). Plan : [PLAN_3_3.md](PLAN_3_3.md).
 > 3.2 (produit 3.2.0, publiée le 22 décembre 2026) : **avis par e-mail des révisions** des clients, groupés une heure après ou une fois par jour (§5.14) ; **export des marqueurs pour Premiere Pro** en XML (§5.6) ; **menu repliable sur téléphone** dans l'administration (§5.7). Plan : [PLAN_3_2.md](PLAN_3_2.md).
 > 3.1 (produit 3.1) : **transferts de fichiers** (§5.18) : envoi de fichiers lourds par un lien qui expire au bout de 30 jours (« Repartir sur 30 jours » possible), page de téléchargement personnalisée par organisation (couleur, image ou vidéo de fond, liens), page « Ce lien a expiré », e-mails au choix de chacun. Plan : [PLAN_TRANSFERTS.md](PLAN_TRANSFERTS.md).
@@ -239,8 +239,8 @@ L'application doit avoir son propre hôte, distinct de tout site indexable : ell
 **Sur téléphone (3.2)**, sous 900 px de large : une barre avec le logo, le badge des révisions non lues et un bouton « Menu » ; le menu s'ouvre par-dessus le contenu et se referme après un choix, avec Échap ou en touchant à côté. Accessible au clavier et aux lecteurs d'écran.
 
 **Tableau de bord** (page d'accueil)
-- Compteurs : **clients**, **projets** et **vidéos** (hors archives) ; stockage utilisé / quota ; révisions à faire.
-- **Accès rapide aux derniers clients, projets et vidéos ayant reçu une activité** : nouvelle version, nouvelle révision ou réponse, validation, changement de statut. Chaque ligne dit ce qui s'est passé (« V3 importée », « 2 révisions de Claire ») et mène à la bonne page.
+- Compteurs : **clients**, **projets** et **vidéos** (hors archives) ; stockage utilisé / quota (sans quota : le volume utilisé, sans pourcentage) ; révisions à faire.
+- **Dernière activité, en un seul flux (3.3.1)** : les dernières vidéos ayant reçu une activité (nouvelle version, nouvelle révision ou réponse, validation, changement de statut) et les derniers transferts, du plus récent au plus ancien. Chaque ligne donne le client et le projet, dit ce qui s'est passé (« V3 importée », « 2 révisions de Claire ») et mène à la bonne page. (Jusqu'à la 3.3, trois colonnes vidéos / projets / clients répétaient les mêmes événements.)
 - Les révisions restent accessibles dans la page **Révisions** (ancienne liste « Retours à traiter », avec ses filtres), qui s'ouvre sur les révisions **« À faire »** (3.3), avec un badge du nombre de non-lues dans le menu.
 
 **Recherche et filtres** (vidéos et révisions) : texte libre (titre, n°, client, projet, tag) ; filtres client, projet, tag, statut, plage de dates.
@@ -290,6 +290,7 @@ Un import est **refusé** s'il ferait dépasser le quota de l'organisation (§5.
 - Sur le serveur, un **ProRes ou un MXF s'envoie sans fichier joint** : la tâche planifiée lit d'abord les métadonnées que le navigateur ne sait pas lire (MXF : dimensions, cadence, durée, timecode de départ, par `ffprobe`), encode la version de lecture, puis fait la couverture, la vignette et la planche de miniatures quand la version n'en a pas (mêmes dimensions et même disposition que dans le navigateur). Un fichier H.264 joint reste possible, pour avoir la couverture tout de suite. Les outils d'images du navigateur (« Couverture… », « Régénérer les miniatures ») ne sont proposés que pour les masters qu'il sait lire. **« Couverture… » (3.3)** se parcourt dans la version de lecture (720p), fluide même sur une vidéo longue ; l'image choisie est prise dans le master, à la même image. **« Régénérer les miniatures »** refait la couverture à l'image choisie (à défaut, à 10 % de la durée), la vignette et la planche.
 - **Lecture HLS** : un fichier MP4 fragmenté ; le serveur produit à la volée des listes de lecture HLS à plages d'octets (`EXT-X-BYTERANGE`) dont chaque adresse est signée et expire, comme les médias. Lecture native sur Safari et iPhone, par hls.js (empaqueté) ailleurs.
 - Tant que la version de lecture n'existe pas, le lecteur lit le master.
+- **Nouvelle version de lecture (3.3.1)** : « Générer la version de lecture » (navigateur ou serveur) prépare les fichiers à part ; ils ne remplacent la version de lecture en service qu'une fois complets. Un encodage interrompu ou en échec laisse la précédente en lecture.
 - **Même timecode que le master (3.2)** : dans la version de lecture, l'image et le son commencent à zéro comme dans le master. Avant la 3.2, le retard du son AAC (encodage dans le navigateur) et des images B (FFmpeg) décalait l'image de 1 à 2 images en 720p ; les versions de lecture antérieures gardent ce décalage tant qu'elles ne sont pas régénérées.
 - **Qualité automatique (3.2)** : aucune autre qualité n'est encodée ; le lecteur choisit entre le 720p et le master lui-même, pour l'organisation comme pour les clients. Il commence en 720p et passe au master quand :
   - le master est en H.264 ou HEVC lisible par le navigateur et fait plus de 720 lignes ;
@@ -385,12 +386,13 @@ La purge ne supprime jamais plus que le nécessaire, est journalisée, et dispos
 **Archivage automatique**
 - Une vidéo **validée** sans aucune activité depuis **6 mois** est archivée automatiquement par une tâche quotidienne.
 - **Activité** = une nouvelle version ou une nouvelle révision (une réponse à une révision compte comme une révision). Une consultation, un téléchargement, une validation ou un changement de statut ne relancent pas le délai.
-- **Sans préavis** : ni e-mail ni bandeau avant l'archivage. Les vidéos archivées automatiquement apparaissent ensuite dans le journal et dans l'activité du tableau de bord.
+- **Préavis de 7 jours (3.3.1, auparavant sans préavis)** : la tâche quotidienne envoie à l'administrateur un e-mail groupé par organisation qui liste les vidéos archivées dans 7 jours, avec un lien vers chacune ; la fiche de la vidéo affiche la date prévue et un bouton **« Conserver »** (Éditeur, Administrateur) qui relance le délai de 6 mois. Une vidéo n'est archivée que 7 jours au moins après son préavis, même si la tâche a manqué des jours. Une nouvelle activité ou « Conserver » annule le préavis ; le suivant part 7 jours avant la nouvelle échéance. Préavis, « Conserver » et archivages sont inscrits au journal ; les vidéos archivées apparaissent ensuite dans l'activité du tableau de bord.
 
 ### 5.14 E-mails
 
 - Envoyés par le serveur de l'hébergeur (fonction `mail()` de PHP, sans dépendance externe), au nom de belprise, avec l'expéditeur choisi à l'installation.
 - Messages : invitation, mot de passe oublié et réinitialisation, déclassement et rappels, purge effectuée, suppression d'organisation (demande, rappels, exécution), e-mail de test de l'assistant d'installation.
+- **Préavis d'archivage automatique (3.3.1)** : à l'administrateur, 7 jours avant (§5.13).
 - **Avis de changement (3.3.1)** : quand un utilisateur change son mot de passe dans « Mon compte », un e-mail le lui signale ; quand il change son adresse, l'**ancienne** adresse est prévenue. Jamais le mot de passe dans le message ; un envoi qui échoue ne bloque pas le changement. La nouvelle adresse n'est pas confirmée par lien.
 - **Transferts (3.1)**, à l'auteur et sur ses propres transferts, **chacun choisissant dans « Mon compte → E-mails »** ce qu'il reçoit : premier téléchargement (oui par défaut) ; chaque nouveau téléchargement, regroupés au plus une fois par heure et par transfert (non) ; rappel 3 jours avant l'échéance si le transfert n'a jamais été téléchargé (oui) ; rappel 3 jours avant l'échéance dans tous les cas (non) ; transfert expiré et fichiers effacés (non). Ils mènent à la fiche dans l'administration, jamais au lien de transfert.
 - **Révisions des clients (3.2)**, choisies par chacun dans « Mon compte → E-mails » : quand un client écrit une révision ou une réponse, ou valide une version, un e-mail regroupé par vidéo (nombre de révisions, réponses et validations, extrait des trois premières révisions). Rythme : **groupé, une heure après** (par défaut : l'e-mail part une heure après la première activité non signalée et regroupe tout ce qui a suivi), une fois par jour (premier passage après 8 h, heure de Paris **[À décider — Q-32-4]**) ou jamais. Pour l'Administrateur et les Éditeurs, actif par défaut ; **jamais pour les Lecteurs**. Ce que fait l'équipe ne déclenche rien. L'e-mail mène à la page de la vidéo dans l'administration, jamais à un lien client ; activer l'avis ne rattrape pas le passé. Aucun e-mail en mode démo.
@@ -523,6 +525,8 @@ Usage : envoyer des fichiers lourds (rushes, exports, sous-titres, visuels) à u
 - Les fichiers ne sont pas analysés (aucun antivirus, aucun service tiers) : chaque organisation répond de ce qu'elle envoie (modèles de mentions légales).
 
 **Suppressions automatiques** (archivage, purge) : confirmation ou préavis, journal, mode d'essai, tests de cohérence fichiers / base.
+
+**Sauvegarde avant migration (3.3.1)** : avant d'appliquer une migration à une base déjà en service, quelle que soit la façon de mettre à jour (Docker compris), le serveur en fait une copie cohérente `data/avant-migration-<schéma>.sqlite` ; les 3 dernières sont gardées. Les sauvegardes régulières de `data/` restent à la charge de l'exploitant.
 
 **Données personnelles (RGPD)**
 - Clients : seuls le nom saisi et le texte des révisions sont stockés.
@@ -757,7 +761,7 @@ Les timecodes sont **stockés en numéro d'image** (entier) et convertis à l'af
 | Q1 | Refus : explication obligatoire ? | Oui (réalisé) |
 | Q2 | EDL : exporter les refus en rouge ? | Oui (réalisé) |
 | Q3 | Qu'est-ce qu'une « activité » pour les 6 mois ? | **Décidé** : nouvelle version ou nouvelle révision |
-| Q4 | Prévenir avant un archivage automatique ? | **Décidé** : non |
+| Q4 | Prévenir avant un archivage automatique ? | **Décidé** : non ; **revu en 3.3.1** : préavis de 7 jours par e-mail et « Conserver » (§5.13) |
 | Q5 | Archiver une vidéo sans version validée ? | **Décidé** : oui, en gardant la dernière version publiée |
 | Q6 | Téléchargement dans la bibliothèque ? | **Décidé** : selon le réglage de la vidéo |
 | Q7 | Collection : à défaut de version validée, la dernière publiée ? | **Décidé** : oui |

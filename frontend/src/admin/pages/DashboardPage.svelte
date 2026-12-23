@@ -33,7 +33,7 @@
     unread: number;
     transfers: number;
     storage: StorageUsage;
-    recent: { videos: RecentVideo[]; projects: RecentItem[]; clients: RecentItem[]; transfers: RecentItem[] };
+    recent: { videos: RecentVideo[]; transfers: RecentItem[] };
   }
 
   let data = $state<Dashboard | null>(null);
@@ -47,6 +47,33 @@
       })
       .catch((e) => (error = e instanceof ApiError ? e.message : 'Chargement impossible.'));
   });
+
+  /** One feed, newest first (audit UX-004): videos with their client and project, and transfers. */
+  type FeedEntry = { key: string; href: string; number: number | null; name: string; context: string | null; summary: string; at: string };
+  const feed = $derived<FeedEntry[]>(
+    data === null
+      ? []
+      : [
+          ...data.recent.videos.map((v) => ({
+            key: `v${v.id}`,
+            href: `/admin/videos/${v.id}${v.versionId ? `?version=${v.versionId}` : ''}`,
+            number: v.number,
+            name: v.title,
+            context: v.context,
+            summary: v.summary,
+            at: v.at,
+          })),
+          ...data.recent.transfers.map((t) => ({
+            key: `t${t.id}`,
+            href: `/admin/transfers/${t.id}`,
+            number: null,
+            name: t.name,
+            context: t.context === null ? 'Transfert' : `Transfert · ${t.context}`,
+            summary: t.summary,
+            at: t.at,
+          })),
+        ].sort((a, b) => b.at.localeCompare(a.at)),
+  );
 
   const storageShare = $derived(data ? Math.round(Math.min(1, data.storage.ratio) * 100) : 0);
 </script>
@@ -74,59 +101,42 @@
   </a>
   <a class="tile" href="/admin/settings" onclick={followLink}>
     <span class="tile__label">Stockage</span>
-    <span class="tile__value">{data ? (storageShare === 0 && data.storage.used + data.storage.reserved > 0 ? '< 1 %' : `${storageShare} %`) : '–'}</span>
-    {#if data}<span class="tile__sub">{formatBytes(data.storage.used + data.storage.reserved)}{data.storage.quota === null ? " · sans limite" : ` sur ${data.storage.quotaLabel}`}</span>{/if}
+    {#if data && data.storage.quota === null}
+      <!-- No quota: the volume used, never a percentage (audit BUG-003). -->
+      <span class="tile__value tile__value--text">{formatBytes(data.storage.used + data.storage.reserved)}</span>
+      <span class="tile__sub">sans limite</span>
+    {:else}
+      <span class="tile__value">{data ? (storageShare === 0 && data.storage.used + data.storage.reserved > 0 ? '< 1 %' : `${storageShare} %`) : '–'}</span>
+      {#if data}<span class="tile__sub">{formatBytes(data.storage.used + data.storage.reserved)} sur {data.storage.quotaLabel}</span>{/if}
+    {/if}
   </a>
 </div>
 
 <h2 class="section-title">Dernière activité</h2>
-{#if data && data.recent.videos.length === 0 && data.recent.transfers.length === 0}
+{#if data && feed.length === 0}
   <div class="empty">
     <p class="empty__title">Rien de neuf pour l’instant</p>
     <p class="empty__text">Les nouvelles versions, révisions et validations apparaîtront ici.</p>
   </div>
 {:else}
-  <div class="recent">
-    <section class="panel recent__videos" aria-labelledby="recent-videos">
-      <h3 class="panel__title" id="recent-videos">Vidéos</h3>
-      <ul class="feed">
-        {#each data?.recent.videos ?? [] as video (video.id)}
-          <li>
-            <a class="feed__item" href="/admin/videos/{video.id}{video.versionId ? `?version=${video.versionId}` : ''}" onclick={followLink}>
-              <span class="feed__head">
-                <span class="mono feed__num">{video.number}</span>
-                <span class="feed__name">{video.title}</span>
-                <span class="feed__when">{formatRelative(video.at)}</span>
-              </span>
-              <span class="feed__context">{video.context}</span>
-              <span class="feed__summary">{video.summary}</span>
-            </a>
-          </li>
-        {/each}
-      </ul>
-    </section>
-    {#each [['Projets', 'projects', data?.recent.projects ?? []], ['Clients', 'clients', data?.recent.clients ?? []], ['Transferts', 'transfers', data?.recent.transfers ?? []]] as const as [title, path, list] (path)}
-      {#if path !== 'transfers' || list.length > 0}
-      <section class="panel" aria-labelledby="recent-{path}">
-        <h3 class="panel__title" id="recent-{path}">{title}</h3>
-        <ul class="feed">
-          {#each list as item (item.id)}
-            <li>
-              <a class="feed__item" href="/admin/{path}/{item.id}" onclick={followLink}>
-                <span class="feed__head">
-                  <span class="feed__name">{item.name}</span>
-                  <span class="feed__when">{formatRelative(item.at)}</span>
-                </span>
-                {#if item.context}<span class="feed__context">{item.context}</span>{/if}
-                <span class="feed__summary">{item.summary}</span>
-              </a>
-            </li>
-          {/each}
-        </ul>
-      </section>
-      {/if}
-    {/each}
-  </div>
+  <section class="panel recent" aria-labelledby="recent-title">
+    <h3 class="visually-hidden" id="recent-title">Vidéos et transferts</h3>
+    <ul class="feed">
+      {#each feed as entry (entry.key)}
+        <li>
+          <a class="feed__item" href={entry.href} onclick={followLink}>
+            <span class="feed__head">
+              {#if entry.number !== null}<span class="mono feed__num">{entry.number}</span>{/if}
+              <span class="feed__name">{entry.name}</span>
+              <span class="feed__when">{formatRelative(entry.at)}</span>
+            </span>
+            {#if entry.context}<span class="feed__context">{entry.context}</span>{/if}
+            <span class="feed__summary">{entry.summary}</span>
+          </a>
+        </li>
+      {/each}
+    </ul>
+  </section>
 {/if}
 
 <style>
@@ -164,6 +174,11 @@
     line-height: 1;
   }
 
+  .tile__value--text {
+    font-size: 30px;
+    white-space: nowrap;
+  }
+
   .tile__sub {
     font-size: 12px;
     color: var(--text-muted);
@@ -181,16 +196,7 @@
   }
 
   .recent {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px;
-    align-items: start;
-  }
-
-  @media (max-width: 1100px) {
-    .recent {
-      grid-template-columns: minmax(0, 1fr);
-    }
+    max-width: 860px;
   }
 
   .feed {

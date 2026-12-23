@@ -258,8 +258,8 @@
     <header class="super__head">
       <p class="wordmark">belprise<span class="wordmark__dot">.</span> <span class="eyebrow">// exploitation</span></p>
       <span class="grow"></span>
-      {#if overview}<span class="muted mono" title={overview.version.checking ? 'Nouvelles versions vérifiées chaque jour sur belprise.fr' : 'Vérification des nouvelles versions désactivée'}>v{overview.version.installed}</span>{/if}
-      <span class="muted">{session.name}</span>
+      {#if overview}<span class="muted mono super__version" title={overview.version.checking ? 'Nouvelles versions vérifiées chaque jour sur belprise.fr' : 'Vérification des nouvelles versions désactivée'}>v{overview.version.installed}</span>{/if}
+      <span class="muted super__name">{session.name}</span>
       <button class="btn btn--small" type="button" onclick={signOut}>Se déconnecter</button>
     </header>
 
@@ -281,14 +281,14 @@
           <p class="muted">Disque du serveur : {formatBytes(overview.disk.free ?? 0)} libres sur {formatBytes(overview.disk.total)}.</p>
         {/if}
         <div class="table-wrap">
-          <table class="table">
+          <table class="table table--stack orgs">
             <thead>
               <tr><th>Organisation</th><th>Quota</th><th>Stockage</th><th>Utilisateurs</th><th>Créée</th><th>Dernière connexion</th><th><span class="visually-hidden">Actions</span></th></tr>
             </thead>
             <tbody>
               {#each overview.organizations as org (org.id)}
                 <tr>
-                  <td>
+                  <td class="orgs__name">
                     <span class="strong">{org.name}</span>
                     {#if org.deletionAt}
                       <span class="state state--danger">Suppression le {formatLongDate(org.deletionAt)}{org.deletionBy === 'admin' ? ' (demandée par l’organisation)' : ''}</span>
@@ -317,9 +317,9 @@
                       {formatBytes(org.storage.used + org.storage.reserved)}{org.storage.quota === null ? '' : ` · ${percent(org.storage)} %`}
                     </span>
                   </td>
-                  <td>{org.users}{#if org.pendingInvitations}{' '}<span class="muted">+ {org.pendingInvitations} invit.</span>{/if}</td>
-                  <td class="muted">{formatDate(org.createdAt)}</td>
-                  <td class="muted">{org.lastLoginAt ? formatDate(org.lastLoginAt) : 'jamais'}</td>
+                  <td><span class="orgs__label">Utilisateurs : </span>{org.users}{#if org.pendingInvitations}{' '}<span class="muted">+ {org.pendingInvitations} invit.</span>{/if}</td>
+                  <td class="muted"><span class="orgs__label">Créée le </span>{formatDate(org.createdAt)}</td>
+                  <td class="muted"><span class="orgs__label">Dernière connexion : </span>{org.lastLoginAt ? formatDate(org.lastLoginAt) : 'jamais'}</td>
                   <td>
                     {#if org.deletionAt}
                       <button class="btn btn--small" type="button" onclick={() => cancelDeletion(org)}>Annuler la suppression</button>
@@ -472,6 +472,33 @@
 
   .super__head .eyebrow {
     margin-left: 8px;
+  }
+
+  /* Phone: no sideways scrolling (audit UI-003, UI-001). */
+  .orgs__label {
+    display: none;
+  }
+
+  @media (max-width: 600px) {
+    .super__head {
+      flex-wrap: wrap;
+      gap: 8px 12px;
+    }
+
+    .super__version,
+    .super__name {
+      display: none;
+    }
+
+    .orgs__name {
+      flex: 1 1 100%;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .orgs__label {
+      display: inline;
+    }
   }
 
   .grow {

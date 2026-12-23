@@ -146,14 +146,7 @@
   }
 </script>
 
-<div class="topbar">
-  <nav class="breadcrumb" aria-label="Fil d’Ariane">
-    <span>{client.name}</span><span aria-hidden="true">/</span><span>{project.name}</span><span aria-hidden="true">/</span><span
-      aria-current="page">{video.title}</span
-    >
-  </nav>
-  {#if selected && current}
-    <div class="actions">
+{#snippet versionActions(selected: PublicVersion, current: VersionState)}
     {#if video.downloadAllowed}
       <a class="download" href="/api/v/{ref}/versions/{selected.id}/download" download>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>
@@ -172,7 +165,17 @@
         Valider cette version
       </button>
     {/if}
-    </div>
+    {/snippet}
+
+<div class="topbar">
+  <nav class="breadcrumb" aria-label="Fil d’Ariane">
+    <span>{client.name}</span><span aria-hidden="true">/</span><span>{project.name}</span><span aria-hidden="true">/</span><span
+      aria-current="page">{video.title}</span
+    >
+  </nav>
+  {#if selected && current}
+    <!-- Computer: next to the path. Phone: after the player, once the film is seen (audit UX-003). -->
+    <div class="actions actions--top">{@render versionActions(selected, current)}</div>
   {/if}
 </div>
 
@@ -225,6 +228,7 @@
       {/key}
       </div>
       </div>
+      {#if current}<div class="actions actions--below">{@render versionActions(selected, current)}</div>{/if}
     {:else}
       <div class="client-placeholder">Aucune version n’est encore disponible.</div>
     {/if}
@@ -301,6 +305,20 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
+  }
+
+  .actions--below {
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    .actions--top {
+      display: none;
+    }
+
+    .actions--below {
+      display: flex;
+    }
   }
 
   .download {

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { canDelete, readOnly } from '../current.svelte';
   import { api, ApiError } from '../../lib/api';
-  import { formatBytes } from '../../lib/format';
+  import { formatBytes, formatLongDate } from '../../lib/format';
   import { followLink, navigate, queryId } from '../../lib/router.svelte';
   import ActionsMenu from '../components/ActionsMenu.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -101,6 +101,18 @@
       fill(await api<Video>('PATCH', `/api/admin/videos/${video.id}`, { reviewsClosed }));
     } finally {
       closing = false;
+    }
+  }
+
+  let keeping = $state(false);
+  /** « Conserver » (§5.13): the automatic archiving is pushed back 6 months. */
+  async function keep(): Promise<void> {
+    if (video === null) return;
+    keeping = true;
+    try {
+      fill(await api<Video>('POST', `/api/admin/videos/${video.id}/keep`));
+    } finally {
+      keeping = false;
     }
   }
 
@@ -236,6 +248,17 @@
       {#if saved}<span class="visually-hidden" role="status">Enregistré</span>{/if}
     {/snippet}
   </PageHead>
+  {#if video.autoArchiveAt}
+    <div class="notice notice--action" role="status">
+      <p>
+        Archivage automatique prévu le {formatLongDate(video.autoArchiveAt)} : ni nouvelle version ni révision depuis 6 mois. Seule la dernière version validée sera
+        gardée ; les autres versions et toutes les révisions seront supprimées.
+      </p>
+      {#if !readOnly()}
+        <button type="button" class="btn btn--small" disabled={keeping} onclick={keep}>Conserver</button>
+      {/if}
+    </div>
+  {/if}
   {#if video.reviewsClosed}
     <p class="notice">Révisions closes : le client ne voit plus que la vidéo (et le téléchargement s’il est autorisé). L’équipe garde tout ici.</p>
   {/if}

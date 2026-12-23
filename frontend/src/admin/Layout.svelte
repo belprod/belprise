@@ -278,7 +278,9 @@
         {#if tabs.length > 1}
           <nav class="tabs" aria-label="Réglages">
             {#each tabs as tab (tab.id)}
-              <a class="tabs__tab" href={tab.path} aria-current={tab.id === section.id ? 'page' : undefined} onclick={followLink}>{tab.label}</a>
+              <a class="tabs__tab" href={tab.path} aria-current={tab.id === section.id ? 'page' : undefined} onclick={followLink}
+                >{#if tab.shortLabel}<span class="tabs__long">{tab.label}</span><span class="tabs__short">{tab.shortLabel}</span>{:else}{tab.label}{/if}</a
+              >
             {/each}
           </nav>
         {/if}
@@ -322,6 +324,30 @@
 
   .tabs__tab:hover {
     color: var(--text);
+  }
+
+  .tabs__short {
+    display: none;
+  }
+
+  /* Phone: every tab in view, on two lines if needed (audit UI-002). */
+  @media (max-width: 600px) {
+    .tabs {
+      flex-wrap: wrap;
+      overflow-x: visible;
+    }
+
+    .tabs__tab {
+      padding: 10px;
+    }
+
+    .tabs__long {
+      display: none;
+    }
+
+    .tabs__short {
+      display: inline;
+    }
   }
 
   .tabs__tab[aria-current='page'] {

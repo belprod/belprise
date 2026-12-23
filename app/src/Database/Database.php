@@ -9,7 +9,8 @@ use PDO;
 final class Database
 {
     /**
-     * Opens the SQLite database (WAL mode) and applies pending migrations.
+     * Opens the SQLite database (WAL mode) and applies pending migrations,
+     * after a copy of a database already in use.
      */
     public static function open(string $file, string $migrationsDir): PDO
     {
@@ -23,7 +24,11 @@ final class Database
         $pdo->exec('PRAGMA synchronous = NORMAL');
         $pdo->exec('PRAGMA foreign_keys = ON');
 
-        (new Migrator($pdo, $migrationsDir))->migrate();
+        $migrator = new Migrator($pdo, $migrationsDir);
+        if ($migrator->hasPending() && is_file($file)) {
+            $migrator->backup(dirname($file)); // audit MNT-001
+        }
+        $migrator->migrate();
 
         return $pdo;
     }

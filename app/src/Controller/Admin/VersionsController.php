@@ -171,10 +171,14 @@ final class VersionsController
         return $response;
     }
 
-    /** Removes the playback version before a new encoding (§5.7 bis). */
+    /**
+     * Before a new encoding in the browser (§5.7 bis): drops the files of an
+     * unfinished attempt. The playback version in use keeps playing until
+     * the new one is published.
+     */
     public function clearHls(int $id): Response
     {
-        (new HlsStore($this->services->db(), $this->services->storage()))->clear($this->find($id));
+        (new HlsStore($this->services->db(), $this->services->storage()))->discardStaging($this->find($id));
 
         return Response::json($this->services->presenter()->version($this->find($id)));
     }
